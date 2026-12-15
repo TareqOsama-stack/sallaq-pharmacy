@@ -25,9 +25,12 @@
 <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
 
 <!-- شاشة التحميل -->
+<!-- شاشة البداية: الشعار يرتسم من ملف assets/img/logo.svg ثم يفتح الموقع -->
 <div class="loader" aria-hidden="true">
-  <div class="loader__mark"><span></span><span></span></div>
-  <div class="loader__count"><span class="num">0</span></div>
+  <div class="loader__in">
+    <div class="loader__logo"></div>
+    <p class="loader__name">صيدلية السلاق</p>
+  </div>
 </div>
 
 <div class="progress" aria-hidden="true"><span></span></div>
@@ -36,11 +39,12 @@
 <header class="top" id="top">
   <div class="wrap top__in">
     <a class="brand" href="#hero" aria-label="صيدلية السلاق، العودة للأعلى">
-      <span class="brand__mark" aria-hidden="true"></span>
+      <img class="brand__mark" src="assets/img/logo.svg" alt="" width="34" height="34">
       <span>صيدلية السلاق</span>
     </a>
     <nav class="nav" aria-label="القائمة الرئيسية">
       <a href="#services">خدماتنا</a>
+      <a href="#shop">الأدوية</a>
       <a href="#how">كيف تطلب</a>
       <a href="#ask">اسأل الصيدلي</a>
       <a href="#visit">موقعنا</a>
@@ -55,6 +59,7 @@
 <div class="menu" id="menu" hidden>
   <nav class="menu__links" aria-label="قائمة الجوال">
     <a href="#services"><i>خدماتنا</i></a>
+    <a href="#shop"><i>الأدوية</i></a>
     <a href="#how"><i>كيف تطلب</i></a>
     <a href="#ask"><i>اسأل الصيدلي</i></a>
     <a href="#visit"><i>موقعنا</i></a>
@@ -159,6 +164,20 @@
   </div>
 </section>
 
+<!-- ===================== الأدوية والمنتجات (البيانات في assets/js/products.js) ===================== -->
+<section class="shop" id="shop">
+  <div class="wrap">
+    <header class="sec-head">
+      <h2 class="sec-title" data-split>الأدوية والمنتجات</h2>
+      <p class="sec-sub">تصفّح بعض ما تجده عندنا، واطلب أي منتج على واتساب لنؤكد لك توفّره وسعره.</p>
+    </header>
+    <div class="tabs" role="tablist" aria-label="تصنيفات المنتجات"><span class="tabs__pill" aria-hidden="true"></span></div>
+    <ul class="shop__grid" id="shop-grid"></ul>
+    <noscript><p class="sec-sub">لرؤية المنتجات فعّل جافاسكربت، أو راسلنا على واتساب: 0567 240 653</p></noscript>
+    <p class="shop__note">المنتجات المعروضة أمثلة، والتوفّر يتغيّر. اسألنا عن أي دواء غير موجود هنا.</p>
+  </div>
+</section>
+
 <!-- ===================== كيف تطلب: تمرير أفقي مثبّت ===================== -->
 <section class="how" id="how">
   <div class="how__pin">
@@ -231,7 +250,7 @@
 
     <div class="ask__preview" aria-hidden="true">
       <div class="chat">
-        <div class="chat__top"><span class="chat__avatar"></span><div><b>صيدلية السلاق</b><small>واتساب</small></div></div>
+        <div class="chat__top"><img class="chat__avatar" src="assets/img/logo.svg" alt=""><div><b>صيدلية السلاق</b><small>واتساب</small></div></div>
         <div class="chat__body">
           <div class="bubble bubble--them">أهلًا بك، كيف نساعدك؟</div>
           <div class="bubble bubble--me" id="bubble"><span id="bubble-text">استفسار عن دواء</span><time>الآن</time></div>
@@ -273,7 +292,7 @@
         </g>
         <g class="map__mall"><rect x="410" y="330" width="80" height="60" rx="8"/><text x="450" y="366" text-anchor="middle">باندا مول</text></g>
       </svg>
-      <div class="map__pin"><span class="map__pulse"></span><span class="map__pulse d2"></span><span class="map__cross"></span><b>صيدلية السلاق</b></div>
+      <div class="map__pin"><span class="map__pulse"></span><span class="map__pulse d2"></span><img class="map__logo" src="assets/img/logo.svg" alt=""><b>صيدلية السلاق</b></div>
     </div>
   </div>
 </section>
@@ -327,7 +346,9 @@
 
 <script src="assets/vendor/gsap.min.js" defer></script>
 <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="assets/vendor/Flip.min.js" defer></script>
 <script src="assets/vendor/lenis.min.js" defer></script>
+<script src="assets/js/products.js" defer></script>
 <script src="assets/js/main.js" defer></script>
 <script type="module" src="assets/js/scene.js"></script>
 </body>

@@ -1,4 +1,5 @@
-/* المشهد ثلاثي الأبعاد في الواجهة: صليب صيدلية مضيء تدور حوله كبسولات.
+/* المشهد ثلاثي الأبعاد في الواجهة: كبسولة كبيرة، نصفها ملوّن ونصفها زجاجي فيه حبيبات.
+   مع التمرير ينفصل النصفان بهدوء وتنساب الحبيبات خارج الكبسولة.
    المصدر هنا، والنسخة المجمّعة في assets/js/scene.js (npm run build). */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -32,88 +33,60 @@ if (renderer) {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.45;
+  scene.environmentIntensity = 0.6;
 
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
   camera.position.set(0, 0, 14);
 
-  const world = new THREE.Group();
-  scene.add(world);
+  /* ---------- الكبسولة ---------- */
+  const R = 1.05, L = 1.25; // نصف القطر، وطول الجزء الأسطواني لكل نصف
+  const profile = [];
+  for (let i = 0; i <= 24; i++) {
+    const a = -Math.PI / 2 + (i / 24) * (Math.PI / 2);
+    profile.push(new THREE.Vector2(Math.max(0.0001, R * Math.cos(a)), -L + R * Math.sin(a)));
+  }
+  profile.push(new THREE.Vector2(R, 0));
+  const halfGeo = new THREE.LatheGeometry(profile, 96);
 
-  /* ---------- الصليب ---------- */
-  const s = 1, w = 0.42, r = 0.12; // نصف العرض والطول ونصف قطر الحواف
-  const shape = new THREE.Shape();
-  const pts = [[w, s], [w, w], [s, w], [s, -w], [w, -w], [w, -s], [-w, -s], [-w, -w], [-s, -w], [-s, w], [-w, w], [-w, s]];
-  pts.forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
-  shape.closePath();
-  const crossGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.42, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 6, curveSegments: 8 });
-  crossGeo.center();
-
-  const crossMat = new THREE.MeshPhysicalMaterial({
-    color: ACCENT, emissive: ACCENT, emissiveIntensity: 0, roughness: 0.35, metalness: 0.05,
-    clearcoat: 0.6, clearcoatRoughness: 0.25
+  const solidMat = new THREE.MeshPhysicalMaterial({ color: ACCENT, roughness: 0.32, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide });
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: WHITE, roughness: 0.06, metalness: 0, transmission: 1, thickness: 0.6, ior: 1.45,
+    attenuationColor: PRIMARY.clone().lerp(WHITE, 0.7), attenuationDistance: 4,
+    clearcoat: 1, clearcoatRoughness: 0.05, side: THREE.DoubleSide, transparent: true
   });
-  const cross = new THREE.Mesh(crossGeo, crossMat);
-  cross.scale.setScalar(1.55);
 
-  // غلاف زجاجي خلف الصليب (كاللافتة)
-  const housing = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.28, bevelSegments: 6 }).center(),
-    new THREE.MeshPhysicalMaterial({ color: PRIMARY, roughness: 0.15, metalness: 0.4, transmission: 0.2, thickness: 1, clearcoat: 1 })
-  );
-  housing.scale.setScalar(1.55);
-  housing.position.z = -0.45;
+  const capsule = new THREE.Group();
+  const halfA = new THREE.Group(), halfB = new THREE.Group();
+  halfA.add(new THREE.Mesh(halfGeo, solidMat));
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(R * 0.985, 96), new THREE.MeshStandardMaterial({ color: ACCENT.clone().multiplyScalar(0.55), roughness: 0.8 }));
+  cap.rotation.x = -Math.PI / 2;
+  halfA.add(cap);
+  const glass = new THREE.Mesh(halfGeo, glassMat);
+  glass.rotation.x = Math.PI; // النصف العلوي
+  halfB.add(glass);
+  capsule.add(halfA, halfB);
 
-  // هالة الضوء
-  const haloTex = (() => {
-    const c = document.createElement('canvas'); c.width = c.height = 256;
-    const g = c.getContext('2d');
-    const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-    grd.addColorStop(0, 'rgba(255,255,255,0.9)'); grd.addColorStop(0.25, 'rgba(255,255,255,0.35)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
-    return new THREE.CanvasTexture(c);
-  })();
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: ACCENT, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-  halo.scale.setScalar(11);
-  halo.position.z = -1;
-
-  const glowLight = new THREE.PointLight(ACCENT, 0, 20, 1.6);
-  glowLight.position.set(0, 0, 2);
-
-  const sign = new THREE.Group();
-  sign.add(halo, housing, cross, glowLight);
-  world.add(sign);
-
-  /* ---------- الكبسولات ---------- */
-  const capGeo = new THREE.CapsuleGeometry(0.16, 0.36, 8, 16);
-  // نلوّن نصف الكبسولة بلون التمييز والنصف الآخر أبيض
-  const pos = capGeo.attributes.position, colors = [];
-  for (let i = 0; i < pos.count; i++) {
-    const c = pos.getY(i) > 0 ? ACCENT : WHITE;
-    colors.push(c.r, c.g, c.b);
+  /* ---------- الحبيبات داخل النصف الزجاجي ---------- */
+  const GN = innerWidth < 700 ? 70 : 120;
+  const granuleGeo = new THREE.IcosahedronGeometry(0.075, 2);
+  const granuleMat = new THREE.MeshPhysicalMaterial({ color: WHITE, roughness: 0.45, clearcoat: 0.4 });
+  const granules = new THREE.InstancedMesh(granuleGeo, granuleMat, GN);
+  const gData = [];
+  for (let i = 0; i < GN; i++) {
+    const ang = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * R * 0.72;
+    const y = 0.15 + Math.random() * (L + R * 0.45);
+    const dir = new THREE.Vector3(Math.cos(ang), 0.6 + Math.random() * 0.8, Math.sin(ang)).normalize();
+    gData.push({ base: new THREE.Vector3(Math.cos(ang) * rr, y, Math.sin(ang) * rr), dir, dist: 2 + Math.random() * 4.5, s: 0.6 + Math.random() * 0.8, ph: Math.random() * 6.28 });
+    granules.setColorAt(i, i % 5 === 0 ? ACCENT : WHITE);
   }
-  capGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  const capMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1 });
-  const COUNT = innerWidth < 700 ? 10 : 16;
-  const caps = new THREE.InstancedMesh(capGeo, capMat, COUNT);
-  const capData = [];
-  for (let i = 0; i < COUNT; i++) {
-    const ring = i % 2;
-    capData.push({
-      radius: 2.5 + ring * 0.9 + Math.random() * 0.4,
-      angle: (i / COUNT) * Math.PI * 2 + Math.random() * 0.4,
-      speed: (0.05 + Math.random() * 0.05) * (ring ? -1 : 1),
-      y: (Math.random() - 0.5) * 1.8,
-      tilt: Math.random() * Math.PI,
-      spin: (Math.random() - 0.5) * 0.6,
-      scale: 0.75 + Math.random() * 0.4,
-      bob: Math.random() * Math.PI * 2
-    });
-  }
-  sign.add(caps);
+  capsule.add(granules);
+
+  const signature = new THREE.Group();
+  signature.add(capsule);
+  scene.add(signature);
 
   /* ---------- غبار ضوئي ---------- */
-  const dustN = 220, dustPos = new Float32Array(dustN * 3);
+  const dustN = 200, dustPos = new Float32Array(dustN * 3);
   for (let i = 0; i < dustN; i++) {
     dustPos[i * 3] = (Math.random() - 0.5) * 30;
     dustPos[i * 3 + 1] = (Math.random() - 0.5) * 18;
@@ -125,87 +98,86 @@ if (renderer) {
   scene.add(dust);
 
   /* ---------- الإضاءة ---------- */
-  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
-  const key = new THREE.DirectionalLight(0xffffff, 1.6);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+  const key = new THREE.DirectionalLight(0xffffff, 2);
   key.position.set(4, 6, 8);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(PRIMARY.clone().lerp(WHITE, 0.5), 1.2);
+  const rim = new THREE.DirectionalLight(PRIMARY.clone().lerp(WHITE, 0.55), 1.6);
   rim.position.set(-6, -2, -4);
   scene.add(rim);
+  const warm = new THREE.PointLight(ACCENT, 18, 14, 1.8);
+  warm.position.set(-2.5, -2, 3);
+  scene.add(warm);
 
   /* ---------- القياس والتموضع ---------- */
   let mobile = false;
   function resize() {
-    const wdt = hero.clientWidth, hgt = hero.clientHeight;
-    renderer.setSize(wdt, hgt, false);
-    camera.aspect = wdt / hgt;
+    const w = hero.clientWidth, h = hero.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    mobile = wdt < 700;
-    // على الكمبيوتر: الصليب على اليسار (النص على اليمين). على الجوال: في الأعلى.
+    mobile = w < 700;
+    // على الكمبيوتر: الكبسولة على اليسار (النص على اليمين). على الجوال: في الأعلى.
     const visW = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z * camera.aspect;
-    sign.userData.baseX = mobile ? 0 : -visW * 0.27;
-    sign.userData.baseY = mobile ? 2.4 : 0;
-    sign.userData.baseS = mobile ? 0.72 : 1;
+    signature.userData.baseX = mobile ? 0 : -visW * 0.25;
+    signature.userData.baseY = mobile ? 2.5 : 0;
+    signature.userData.baseS = mobile ? 0.75 : 1.15;
   }
   resize();
   addEventListener('resize', resize);
 
   /* ---------- الحلقة ---------- */
   const clock = new THREE.Clock();
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
-  let glow = reduced ? 1 : 0, onAt = -1, rotX = 0, rotY = 0;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  let rotX = 0, rotY = 0, intro = reduced ? 1 : 0, startAt = -1;
   const lerp = (a, b, t) => a + (b - a) * t;
-
-  // وميض التشغيل مثل لافتة نيون (كما في المسودة)
-  const flicker = t => {
-    const k = [[0, 0], [0.12, 0.8], [0.16, 0.1], [0.26, 1], [0.3, 0.4], [0.4, 1]];
-    if (t >= 0.4) return 1;
-    for (let i = 1; i < k.length; i++) if (t < k[i][0]) {
-      const [t0, v0] = k[i - 1], [t1, v1] = k[i];
-      return v0 + ((t - t0) / (t1 - t0)) * (v1 - v0);
-    }
-    return 1;
-  };
+  const ease = t => 1 - Math.pow(1 - t, 4);
 
   function frame() {
-    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    const t = clock.getElapsedTime();
     const p = shared.hero; // 0 → 1 مع التمرير عبر الواجهة
 
+    // دخول الكبسولة بعد رسم الشعار
     if (!reduced) {
-      if (shared.ready && onAt < 0) onAt = t;
-      if (onAt >= 0) glow = flicker((t - onAt) / 1.6);
+      if (shared.ready && startAt < 0) startAt = t;
+      intro = startAt < 0 ? 0 : ease(Math.min(1, (t - startAt) / 1.8));
     }
-    crossMat.emissiveIntensity = glow * 0.55;
-    halo.material.opacity = glow * 0.55;
-    glowLight.intensity = glow * 25;
 
-    // الميلان مع الماوس + الدوران مع التمرير
-    rotY = lerp(rotY, shared.mouse.x * 0.3 + p * Math.PI * 0.9, 0.035);
-    rotX = lerp(rotX, -shared.mouse.y * 0.2 + p * 0.4, 0.035);
-    sign.rotation.set(rotX, rotY + Math.sin(t * 0.4) * 0.08, Math.sin(t * 0.3) * 0.04);
-    const bs = sign.userData.baseS * (1 - p * 0.25);
-    sign.scale.setScalar(bs);
-    sign.position.set(sign.userData.baseX + p * (mobile ? 0 : 1.5), sign.userData.baseY + Math.sin(t * 0.8) * 0.12 + p * 2.2, -p * 3);
+    rotY = lerp(rotY, shared.mouse.x * 0.3 + p * 0.8, 0.035);
+    rotX = lerp(rotX, -shared.mouse.y * 0.2, 0.035);
+    signature.rotation.set(rotX, rotY, 0);
+    signature.scale.setScalar(signature.userData.baseS * (0.6 + 0.4 * intro) * (1 - p * 0.2));
+    signature.position.set(
+      signature.userData.baseX + p * (mobile ? 0 : 1.2),
+      signature.userData.baseY + Math.sin(t * 0.8) * 0.1 + p * 1.8 - (1 - intro) * 1.5,
+      -p * 2
+    );
 
-    // الكبسولات تدور، وتنتشر بعيدًا مع التمرير
-    const spread = 1 + p * 1.1;
-    for (let i = 0; i < COUNT; i++) {
-      const d = capData[i];
-      if (!reduced) d.angle += d.speed * dt;
-      v.set(Math.cos(d.angle) * d.radius * spread, d.y * spread + Math.sin(t + d.bob) * 0.2, Math.sin(d.angle) * d.radius * 0.6);
-      e.set(d.tilt + t * d.spin * (reduced ? 0 : 1), d.tilt * 0.5, d.angle);
-      q.setFromEuler(e);
-      sc.setScalar(d.scale);
+    // ميلان الكبسولة ودورانها البطيء حول محورها
+    capsule.rotation.set(0.25, reduced ? 0.6 : t * 0.18, -0.62 + p * 0.5 + (1 - intro) * 0.6);
+
+    // ينفصل النصفان مع التمرير
+    const open = p * 1.1;
+    halfA.position.y = -open * 0.5;
+    halfB.position.y = open * 0.5;
+
+    // الحبيبات: داخل الزجاج، ثم تنساب خارجه مع التمرير
+    for (let i = 0; i < GN; i++) {
+      const g = gData[i];
+      v.copy(g.base).addScaledVector(g.dir, g.dist * p * p);
+      v.y += halfB.position.y + (reduced ? 0 : Math.sin(t * 0.9 + g.ph) * 0.03);
+      q.setFromAxisAngle(g.dir, t * 0.3 + g.ph);
+      sc.setScalar(g.s * intro);
       m.compose(v, q, sc);
-      caps.setMatrixAt(i, m);
+      granules.setMatrixAt(i, m);
     }
-    caps.instanceMatrix.needsUpdate = true;
+    granules.instanceMatrix.needsUpdate = true;
 
     dust.rotation.y = t * 0.01 + shared.mouse.x * 0.05;
     dust.position.y = p * 3;
 
-    camera.position.x = lerp(camera.position.x, shared.mouse.x * 0.6, 0.04);
-    camera.position.y = lerp(camera.position.y, shared.mouse.y * 0.4, 0.04);
+    camera.position.x = lerp(camera.position.x, shared.mouse.x * 0.5, 0.04);
+    camera.position.y = lerp(camera.position.y, shared.mouse.y * 0.35, 0.04);
     camera.lookAt(0, 0, 0);
 
     renderer.render(scene, camera);
@@ -218,6 +190,6 @@ if (renderer) {
     frame();
     addEventListener('resize', () => frame());
   } else {
-    renderer.setAnimationLoop(() => { if (visible && !document.hidden) frame(); else clock.getDelta(); });
+    renderer.setAnimationLoop(() => { if (visible && !document.hidden) frame(); });
   }
 }

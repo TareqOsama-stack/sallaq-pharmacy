@@ -1,0 +1,9 @@
+<!-- شعار مؤقت. استبدل هذا الملف بشعار الصيدلية (SVG). الحركة ترسم كل path/circle/rect/line/polyline/polygon فيه. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <circle cx="60" cy="60" r="54" stroke="#ffffff" stroke-width="3"/>
+  <g transform="rotate(45 60 60)">
+    <path d="M38 60V38a22 22 0 0 1 44 0v22z" fill="#F96B16" stroke="#F96B16" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M38 60v22a22 22 0 0 0 44 0V60z" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M50 72v6M60 76v6M70 72v6" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

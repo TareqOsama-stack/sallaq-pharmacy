@@ -139,6 +139,87 @@
     shared.mouse.y = -(e.clientY / innerHeight) * 2 + 1;
   }, { passive: true });
 
+  /* ---------- الشعار ---------- */
+  const FALLBACK_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="54" stroke="#fff" stroke-width="3"/><g transform="rotate(45 60 60)"><path d="M38 60V38a22 22 0 0 1 44 0v22z" fill="#F96B16" stroke="#F96B16" stroke-width="3"/><path d="M38 60v22a22 22 0 0 0 44 0V60z" stroke="#fff" stroke-width="3"/></g></svg>';
+  // نُبقي فقط عناصر الرسم الآمنة من ملف الشعار قبل إدراجه
+  function sanitizeSvg(text) {
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    const svg = doc.querySelector('svg');
+    if (!svg) return '';
+    const safe = /^(svg|g|path|circle|rect|line|polyline|polygon|ellipse|defs|lineargradient|radialgradient|stop|clippath|mask|use|title|desc|style)$/i;
+    [...svg.querySelectorAll('*')].forEach(n => {
+      if (!safe.test(n.localName)) { n.parentNode && n.parentNode.replaceChild(doc.createTextNode(''), n); return; }
+      [...n.attributes].forEach(a => {
+        if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) n.removeAttribute(a.name);
+      });
+    });
+    return new XMLSerializer().serializeToString(svg);
+  }
+
+  /* ---------- الأدوية والمنتجات (من assets/js/products.js) ---------- */
+  const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const ICONS = {
+    meds: '<svg viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="36" rx="8"/><circle class="a" cx="22" cy="26" r="5"/><circle cx="42" cy="26" r="5"/><circle cx="22" cy="40" r="5"/><circle class="a" cx="42" cy="40" r="5"/></svg>',
+    kids: '<svg viewBox="0 0 64 64"><path d="M26 6h12v8H26z"/><path d="M24 14h16l4 10v30a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V24z"/><path class="a" d="M20 36h24v10H20z"/></svg>',
+    skin: '<svg viewBox="0 0 64 64"><path d="M20 8h24l-2 40H22z"/><rect class="a" x="24" y="48" width="16" height="9" rx="2"/><path d="M26 20h12"/></svg>',
+    vitamins: '<svg viewBox="0 0 64 64"><rect class="a" x="18" y="8" width="28" height="10" rx="3"/><rect x="14" y="18" width="36" height="40" rx="8"/><path d="M24 34h16M24 42h10"/></svg>',
+    supplies: '<svg viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="40" rx="10"/><rect x="18" y="20" width="28" height="12" rx="3"/><circle class="a" cx="32" cy="42" r="4"/></svg>'
+  };
+  const grid = $('#shop-grid'), tabs = $('.tabs');
+  if (grid && window.PRODUCTS) {
+    const cats = window.CATEGORIES || {};
+    grid.innerHTML = window.PRODUCTS.map(p => {
+      const img = p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : (ICONS[p.cat] || ICONS.meds);
+      const msg = 'مرحبًا صيدلية السلاق،\nهل يتوفر: ' + p.name + '؟';
+      return `<li class="prod" data-cat="${esc(p.cat)}">
+        <div class="prod__img" aria-hidden="true">${img}</div>
+        <span class="prod__cat">${esc(cats[p.cat] || '')}</span>
+        <h3>${esc(p.name)}</h3>
+        <p>${esc(p.note || '')}</p>
+        <a class="prod__cta" href="https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">اطلب عبر واتساب</a>
+      </li>`;
+    }).join('');
+    const used = Object.keys(cats).filter(k => window.PRODUCTS.some(p => p.cat === k));
+    tabs.insertAdjacentHTML('beforeend', [['all', 'الكل'], ...used.map(k => [k, cats[k]])]
+      .map(([k, label], i) => `<button type="button" role="tab" data-cat="${esc(k)}" aria-selected="${i === 0}">${esc(label)}</button>`).join(''));
+    const pill = $('.tabs__pill');
+    const movePill = () => {
+      const b = $('button[aria-selected=true]', tabs);
+      pill.style.width = b.offsetWidth + 'px';
+      pill.style.transform = `translateX(${b.offsetLeft}px)`;
+    };
+    requestAnimationFrame(movePill);
+    addEventListener('resize', movePill);
+    if (document.fonts) document.fonts.ready.then(movePill);
+    tabs.addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.getAttribute('aria-selected') === 'true') return;
+      $$('button', tabs).forEach(b => b.setAttribute('aria-selected', b === btn));
+      movePill();
+      const cat = btn.dataset.cat, items = $$('.prod', grid);
+      const apply = () => items.forEach(li => { li.hidden = !(cat === 'all' || li.dataset.cat === cat); });
+      if (window.Flip && window.gsap && !reduced) {
+        // ننهي حركة الدخول قبل الفلترة حتى لا تعلق البطاقات في منتصفها
+        gsap.killTweensOf(items);
+        gsap.set(items, { clearProps: 'transform,opacity' });
+        const state = Flip.getState(items);
+        apply();
+        Flip.from(state, { duration: .8, ease: 'expo.inOut', stagger: .02, absolute: true,
+          onEnter: els => gsap.fromTo(els, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .7, ease: 'expo.out', delay: .2 }),
+          onLeave: els => gsap.to(els, { opacity: 0, y: -12, duration: .35, ease: 'expo.in' }),
+          onComplete: () => { if (window.ScrollTrigger) ScrollTrigger.refresh(); } });
+      } else apply();
+    });
+    // أسهم لوحة المفاتيح بين التصنيفات
+    tabs.addEventListener('keydown', e => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      const bs = $$('button', tabs), i = bs.indexOf(document.activeElement);
+      if (i < 0) return;
+      const next = bs[(i + (e.key === 'ArrowLeft' ? 1 : -1) + bs.length) % bs.length];
+      next.focus(); next.click();
+    });
+  }
+
   /* ======== كل ما يلي يحتاج GSAP؛ بدونها يبقى الموقع كاملًا وثابتًا ======== */
   const boot = () => {
     if (!window.gsap || !window.ScrollTrigger) {
@@ -148,6 +229,7 @@
       return;
     }
     gsap.registerPlugin(ScrollTrigger);
+    if (window.Flip) gsap.registerPlugin(Flip);
 
     if (reduced) {
       $('.loader').remove();
@@ -170,19 +252,48 @@
       }));
     }
 
-    /* شاشة التحميل ثم دخول الواجهة */
+    /* شاشة البداية: الشعار يرتسم خطًّا خطًّا، ثم يفتح الموقع */
     const loader = $('.loader');
-    const count = { v: 0 };
-    const intro = gsap.timeline({ defaults: { ease: 'expo.out' } });
-    intro
-      .to(count, { v: 100, duration: .9, ease: 'expo.inOut', onUpdate: () => $('.loader .num').textContent = Math.round(count.v) })
-      .to('.loader__mark span:first-child', { scaleX: 1, duration: .45, ease: 'expo.inOut' }, 0.05)
-      .to('.loader__mark span:last-child', { scaleY: 1, duration: .45, ease: 'expo.inOut' }, 0.35)
-      .to('.loader__mark', { scale: 24, opacity: 0, duration: .8, ease: 'expo.in' }, .85)
-      .to(loader, { opacity: 0, duration: .5, onStart: () => { loader.classList.add('done'); shared.ready = true; }, onComplete: () => loader.remove() }, 1.2)
-      .from('.hero__title .w>i', { yPercent: 110, duration: 1.4, stagger: .1 }, 1.25)
-      .to('.hero .reveal-line', { opacity: 1, y: 0, duration: 1.3, stagger: .1 }, 1.5)
-      .from('.top__in', { y: -40, opacity: 0, duration: 1 }, 1.6);
+    const holder = $('.loader__logo');
+    const enterSite = () => {
+      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+      tl.to('.loader__in', { y: -30, opacity: 0, duration: .8, ease: 'expo.in' })
+        .to(loader, { clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: 'expo.inOut',
+          onStart: () => { loader.classList.add('done'); shared.ready = true; },
+          onComplete: () => loader.remove() }, '-=.25')
+        .from('.hero__title .w>i', { yPercent: 110, duration: 1.4, stagger: .1 }, '-=.55')
+        .to('.hero .reveal-line', { opacity: 1, y: 0, duration: 1.3, stagger: .1 }, '<.25')
+        .from('.top__in', { y: -30, opacity: 0, duration: 1.1 }, '<.1');
+    };
+    const drawLogo = svgText => {
+      holder.innerHTML = sanitizeSvg(svgText);
+      const svg = $('svg', holder);
+      if (!svg) return enterSite();
+      svg.removeAttribute('width'); svg.removeAttribute('height');
+      const vb = (svg.getAttribute('viewBox') || '0 0 100 100').split(/[\s,]+/).map(Number);
+      const sw = Math.max(vb[2], vb[3]) / 70;
+      const shapes = $$('path,circle,rect,line,polyline,polygon,ellipse', svg);
+      const fills = [], strokes = [];
+      shapes.forEach(el => {
+        const cs = getComputedStyle(el);
+        const hasFill = cs.fill !== 'none' && cs.fillOpacity !== '0';
+        const hasStroke = cs.stroke !== 'none';
+        let len = 0; try { len = el.getTotalLength(); } catch (e) { len = 400; }
+        if (!hasStroke) { el.style.stroke = hasFill ? cs.fill : '#fff'; el.style.strokeWidth = sw; el.dataset.tempStroke = 1; }
+        el.style.strokeDasharray = len; el.style.strokeDashoffset = len;
+        if (hasFill) { el.style.fillOpacity = 0; fills.push(el); }
+        strokes.push(el);
+      });
+      const n = strokes.length;
+      const tl = gsap.timeline({ onComplete: enterSite });
+      tl.to(strokes, { strokeDashoffset: 0, duration: 1.5, ease: 'expo.inOut', stagger: Math.min(.18, 1 / Math.max(1, n)) })
+        .to(fills, { fillOpacity: 1, duration: .8, ease: 'expo.out' }, '-=.45')
+        .to(strokes.filter(el => el.dataset.tempStroke), { strokeOpacity: 0, duration: .6 }, '<')
+        .to('.loader__name', { opacity: 1, y: 0, duration: 1, ease: 'expo.out' }, '-=.7')
+        .to({}, { duration: .35 });
+    };
+    // نقرأ الشعار من ملفه، وإن تعذّر ذلك نستعمل الشعار المؤقت المدمج
+    fetch('assets/img/logo.svg').then(r => r.ok ? r.text() : Promise.reject()).then(drawLogo).catch(() => drawLogo(FALLBACK_LOGO));
 
     /* الواجهة تتحرك مع التمرير */
     gsap.to('.hero__in', {
@@ -213,6 +324,11 @@
     gsap.from('.bento .card', {
       y: 48, opacity: 0, duration: 1.4, stagger: .08, ease: 'expo.out',
       scrollTrigger: { trigger: '.bento', start: 'top 80%' }
+    });
+
+    gsap.from('.prod', {
+      y: 48, opacity: 0, duration: 1.4, stagger: .06, ease: 'expo.out',
+      scrollTrigger: { trigger: '.shop__grid', start: 'top 82%', once: true }
     });
 
     /* إمالة ثلاثية الأبعاد + ضوء يتبع الماوس */

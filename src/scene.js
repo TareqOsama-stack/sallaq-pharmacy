@@ -94,26 +94,26 @@ if (renderer) {
   }
   capGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   const capMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1 });
-  const COUNT = innerWidth < 700 ? 22 : 38;
+  const COUNT = innerWidth < 700 ? 10 : 16;
   const caps = new THREE.InstancedMesh(capGeo, capMat, COUNT);
   const capData = [];
   for (let i = 0; i < COUNT; i++) {
     const ring = i % 2;
     capData.push({
-      radius: 2.3 + ring * 1.1 + Math.random() * 0.8,
+      radius: 2.5 + ring * 0.9 + Math.random() * 0.4,
       angle: (i / COUNT) * Math.PI * 2 + Math.random() * 0.4,
-      speed: (0.08 + Math.random() * 0.12) * (ring ? -1 : 1),
-      y: (Math.random() - 0.5) * 2.4,
+      speed: (0.05 + Math.random() * 0.05) * (ring ? -1 : 1),
+      y: (Math.random() - 0.5) * 1.8,
       tilt: Math.random() * Math.PI,
-      spin: (Math.random() - 0.5) * 1.6,
-      scale: 0.7 + Math.random() * 0.8,
+      spin: (Math.random() - 0.5) * 0.6,
+      scale: 0.75 + Math.random() * 0.4,
       bob: Math.random() * Math.PI * 2
     });
   }
   sign.add(caps);
 
   /* ---------- غبار ضوئي ---------- */
-  const dustN = 400, dustPos = new Float32Array(dustN * 3);
+  const dustN = 220, dustPos = new Float32Array(dustN * 3);
   for (let i = 0; i < dustN; i++) {
     dustPos[i * 3] = (Math.random() - 0.5) * 30;
     dustPos[i * 3 + 1] = (Math.random() - 0.5) * 18;
@@ -121,7 +121,7 @@ if (renderer) {
   }
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: WHITE, size: 0.035, transparent: true, opacity: 0.5, depthWrite: false }));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: WHITE, size: 0.03, transparent: true, opacity: 0.28, depthWrite: false }));
   scene.add(dust);
 
   /* ---------- الإضاءة ---------- */
@@ -180,15 +180,15 @@ if (renderer) {
     glowLight.intensity = glow * 25;
 
     // الميلان مع الماوس + الدوران مع التمرير
-    rotY = lerp(rotY, shared.mouse.x * 0.45 + p * Math.PI * 1.2, 0.06);
-    rotX = lerp(rotX, -shared.mouse.y * 0.3 + p * 0.4, 0.06);
+    rotY = lerp(rotY, shared.mouse.x * 0.3 + p * Math.PI * 0.9, 0.035);
+    rotX = lerp(rotX, -shared.mouse.y * 0.2 + p * 0.4, 0.035);
     sign.rotation.set(rotX, rotY + Math.sin(t * 0.4) * 0.08, Math.sin(t * 0.3) * 0.04);
     const bs = sign.userData.baseS * (1 - p * 0.25);
     sign.scale.setScalar(bs);
     sign.position.set(sign.userData.baseX + p * (mobile ? 0 : 1.5), sign.userData.baseY + Math.sin(t * 0.8) * 0.12 + p * 2.2, -p * 3);
 
     // الكبسولات تدور، وتنتشر بعيدًا مع التمرير
-    const spread = 1 + p * 1.6;
+    const spread = 1 + p * 1.1;
     for (let i = 0; i < COUNT; i++) {
       const d = capData[i];
       if (!reduced) d.angle += d.speed * dt;

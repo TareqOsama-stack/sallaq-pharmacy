@@ -1,0 +1,36 @@
+/* =========================================================
+   هوية الموقع — الألوان والخطوط
+   ---------------------------------------------------------
+   يا طارق: هذا الملف وحده يتحكم بالألوان والخطوط في كل الموقع.
+   الألوان الحالية مؤقتة (ألوان الصيدلية) والخطوط مؤقتة.
+   غيّر القيم هنا فقط، وكل الحركات والأقسام تتبعها تلقائيًا
+   (بما فيها المشهد ثلاثي الأبعاد، فهو يقرأ نفس المتغيرات).
+   ========================================================= */
+
+@font-face{font-family:"Display";src:url(../fonts/alexandria-arabic-800-normal.woff2) format("woff2");font-weight:800;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Display";src:url(../fonts/alexandria-arabic-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Display";src:url(../fonts/alexandria-arabic-500-normal.woff2) format("woff2");font-weight:500;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Display";src:url(../fonts/alexandria-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap;unicode-range:U+0000-00FF}
+@font-face{font-family:"Display";src:url(../fonts/alexandria-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0000-00FF}
+@font-face{font-family:"Display";src:url(../fonts/alexandria-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap;unicode-range:U+0000-00FF}
+@font-face{font-family:"Body";src:url(../fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Body";src:url(../fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2) format("woff2");font-weight:500;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Body";src:url(../fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Body";src:url(../fonts/ibm-plex-sans-arabic-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000-00FF}
+@font-face{font-family:"Body";src:url(../fonts/ibm-plex-sans-arabic-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+0000-00FF}
+
+:root{
+  /* ---- الألوان (مؤقتة) ---- */
+  --c-primary:#013661;      /* اللون الأساسي (كحلي) */
+  --c-primary-deep:#011f3a; /* درجة أغمق منه للخلفيات */
+  --c-accent:#F96B16;       /* لون التمييز (برتقالي) — الصليب المضيء والأزرار */
+  --c-surface:#F2F2F2;      /* الخلفية الفاتحة */
+  --c-card:#FFFFFF;         /* خلفية البطاقات */
+  --c-ink:#0d2238;          /* لون النص على الخلفية الفاتحة */
+  --c-ink-soft:#4a5d70;     /* نص ثانوي */
+  --c-on-primary:#FFFFFF;   /* لون النص على الكحلي */
+
+  /* ---- الخطوط (مؤقتة) ---- */
+  --font-display:"Display","Segoe UI",Tahoma,sans-serif; /* العناوين */
+  --font-body:"Body","Segoe UI",Tahoma,sans-serif;       /* النصوص */
+}

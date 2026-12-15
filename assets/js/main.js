@@ -49,12 +49,16 @@
   if (form) {
     form.addEventListener('input', renderBubble);
     renderBubble();
-    form.addEventListener('submit', e => {
-      e.preventDefault();
-      const { msg, med } = buildMsg();
+    const send = $('#send');
+    const syncHref = () => { send.href = 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(buildMsg().msg); };
+    form.addEventListener('input', syncHref);
+    syncHref();
+    // الزر رابط حقيقي إلى واتساب؛ نتحقق فقط من اسم الدواء قبل فتحه
+    send.addEventListener('click', e => {
       const field = $('#f-med').closest('.field');
       const out = $('.form-msg');
-      if (!med) {
+      if (!buildMsg().med) {
+        e.preventDefault();
         field.classList.add('err');
         out.textContent = 'اكتب اسم الدواء أولًا، ثم اضغط إرسال.';
         $('#f-med').focus();
@@ -62,8 +66,8 @@
       }
       field.classList.remove('err');
       out.textContent = '';
-      window.open('https://wa.me/' + PHONE + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
     });
+    form.addEventListener('submit', e => { e.preventDefault(); send.click(); });
   }
 
   /* ---------- الأسئلة: فتح وإغلاق بحركة ---------- */

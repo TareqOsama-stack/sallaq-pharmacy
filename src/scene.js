@@ -22,8 +22,8 @@ try {
 }
 
 if (renderer) {
-  const ACCENT = cssColor('--c-accent', '#F96B16');
-  const PRIMARY = cssColor('--c-primary', '#013661');
+  const ACCENT = cssColor('--c-accent', '#F67624');
+  const PRIMARY = cssColor('--c-primary', '#0C406A');
   const WHITE = new THREE.Color('#ffffff');
 
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));

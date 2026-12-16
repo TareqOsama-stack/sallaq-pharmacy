@@ -239,7 +239,7 @@
 
     /* التمرير الناعم */
     if (window.Lenis) {
-      lenis = new Lenis({ lerp: .085, smoothWheel: true, wheelMultiplier: .9 });
+      lenis = new Lenis({ lerp: .1, smoothWheel: true, wheelMultiplier: 1 });
       lenis.on('scroll', ScrollTrigger.update);
       gsap.ticker.add(t => lenis.raf(t * 1000));
       gsap.ticker.lagSmoothing(0);
@@ -350,23 +350,26 @@
     mm.add('(min-width: 701px)', () => {
       const tr = $('.how__track');
       const dist = () => Math.max(0, tr.scrollWidth - innerWidth);
+      // التمرير الناعم (Lenis) هو الذي ينعّم الحركة، فنربط المسار بالتمرير مباشرة (scrub: true)
+      // ونعطيه مسافة تمرير أطول من مسافة الحركة حتى يتحرك بهدوء.
       const tl = gsap.timeline({
-        scrollTrigger: { trigger: '.how', start: 'top top', end: () => '+=' + (dist() + innerHeight * .4), pin: true, scrub: 1, invalidateOnRefresh: true }
+        scrollTrigger: { trigger: '.how', start: 'top top', end: () => '+=' + Math.round(dist() * 1.6 + innerHeight * .5), pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true }
       });
       // الاتجاه من اليمين لليسار: نحرك المسار نحو اليمين
-      tl.to(tr, { x: () => dist(), ease: 'none' }, 0)
+      tl.to(tr, { x: () => dist(), ease: 'none', force3D: true }, 0)
         .to('.how__bar span', { scaleX: 1, ease: 'none' }, 0);
-      $$('.step').forEach((s, i) => {
-        tl.from($('.step__art', s), { scale: .6, opacity: 0, duration: .15 }, i * .25);
-      });
-      tl.from('.check path', { strokeDasharray: 40, strokeDashoffset: 40, duration: .2 }, .3);
+      // البطاقات تظهر كاملة مرة واحدة عند الوصول للقسم، بنفس حركة باقي الأقسام
+      gsap.from('.step', { y: 48, opacity: 0, duration: 1.4, stagger: .08, ease: 'expo.out', scrollTrigger: { trigger: '.how', start: 'top 70%', once: true } });
     });
     mm.add('(max-width: 700px)', () => {
       gsap.from('.step', { y: 60, opacity: 0, stagger: .15, duration: .9, ease: 'expo.out', scrollTrigger: { trigger: '.how__track', start: 'top 85%' } });
     });
 
     /* معاينة المحادثة تطفو قليلًا */
-    gsap.fromTo('.chat', { y: 40, rotate: -3 }, { y: -20, rotate: 0, ease: 'none', scrollTrigger: { trigger: '.ask', start: 'top bottom', end: 'bottom top', scrub: true } });
+    // على الجوال لا نحرّك المحادثة حتى لا تنزل فوق العنوان
+    mm.add('(min-width: 901px)', () => {
+      gsap.fromTo('.chat', { y: 40, rotate: -3 }, { y: -20, rotate: 0, ease: 'none', scrollTrigger: { trigger: '.ask', start: 'top bottom', end: 'bottom top', scrub: true } });
+    });
 
     /* الخريطة: تكبير ودخول الدبوس */
     gsap.from('.map', { clipPath: 'inset(12% 12% 12% 12% round 40px)', duration: 1.6, ease: 'expo.inOut', scrollTrigger: { trigger: '.map', start: 'top 80%' } });
@@ -388,7 +391,9 @@
     });
 
 
+    // نعيد حساب المواضع بعد تحميل الخطوط والصور حتى لا يقفز القسم المثبّت
     addEventListener('load', () => ScrollTrigger.refresh());
+    if (document.fonts) document.fonts.ready.then(() => ScrollTrigger.refresh());
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

@@ -72,7 +72,7 @@ VIEW.pos={html(){
  const t=cartTotals();const given=st.paid===''?null:+st.paid;const custs=all('customer');
  const paidLabel={cash:'المبلغ اللي دفعه الزبون',bank:'المبلغ المحوّل',debt:'دفع هلأ (والباقي دين)'}[st.pay];
  const change=st.pay==='cash'?Math.max(0,(given??t.total)-t.total):0;const left=st.pay==='debt'?Math.max(0,t.total-(given||0)):0;
- return `<header class="top"><div><h1>الكاشير</h1><div class="sub">امسح الباركود أو اكتب الاسم واضغط إدخال • F2 للبحث • F9 لإتمام البيع</div></div><div class="acts">${st.held.length?`<button class="btn sm" id="heldBtn">فواتير معلقة <em class="badge">${num(st.held.length)}</em></button>`:''}<span class="pill">فاتورة رقم ${num(nextNo('sale'))}</span></div></header>
+ return `<header class="top"><div><h1>الكاشير</h1><div class="sub">امسح الباركود أو اكتب الاسم واضغط إدخال • F2 للبحث • F9 لإتمام البيع</div></div><div class="acts"><button class="btn sm" data-go="returns">الفواتير السابقة</button>${st.held.length?`<button class="btn sm" id="heldBtn">فواتير معلقة <em class="badge">${num(st.held.length)}</em></button>`:''}<span class="pill">فاتورة رقم ${num(nextNo('sale'))}</span></div></header>
  <div class="pos"><div class="pos-left">
   <div class="search"><input id="posq" placeholder="باركود أو اسم الصنف…" value="${esc(st.q)}" autocomplete="off" autofocus></div>
   <div class="chips one"><button class="chip ${st.cat<0?'on':''}" data-cat="-1">الكل</button>${CATS.map((c,i)=>ps.some(p=>p.cat===i)?`<button class="chip ${st.cat===i?'on':''}" data-cat="${i}">${c}</button>`:'').join('')}</div>

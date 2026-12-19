@@ -14,11 +14,12 @@ const ICONS={
  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
 };
 const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
-const NAV=[['home','الرئيسية','home'],['pos','الكاشير','pos'],['returns','الفواتير والمرتجعات','ret'],['stock','الأصناف والمخزون','box'],['purchases','المشتريات والموردين','truck'],['cust','الزبائن والديون','users'],['close','الصندوق والمصاريف','cash'],['reports','التقارير','chart'],['settings','الإعدادات','gear']];
+// القائمة: بس الشغل اليومي، والباقي تحت «إعدادات متقدمة»
+const NAV=[['home','الرئيسية والتقارير','chart'],['pos','الكاشير','pos'],['stock','الأصناف والمخزون','box'],['purchases','المشتريات والموردين','truck'],['cust','الزبائن والديون','users'],['settings','إعدادات متقدمة','gear']];
 // صفحات بتنعرض كتبويب تحت نفس الزر بالقائمة
-const GROUPS=[[['purchases','فواتير الشراء'],['sup','الموردين']],[['close','صندوق اليوم'],['expenses','المصاريف']]];
+const GROUPS=[[['home','ملخص اليوم'],['reports','التقارير']],[['pos','الكاشير'],['returns','الفواتير والمرتجعات']],[['purchases','فواتير الشراء'],['sup','الموردين']],[['settings','الإعدادات'],['close','إغلاق الصندوق'],['expenses','المصاريف']]];
 const groupOf=v=>GROUPS.find(g=>g.some(([k])=>k===v));
-function subTabs(v){const g=groupOf(v);if(!g)return '';const ok=g.filter(([k])=>can(k));if(ok.length<2)return '';return `<div class="seg subtabs">${ok.map(([k,l])=>`<button data-go="${k}" class="${k===v?'on':''}">${l}</button>`).join('')}</div>`}
+function subTabs(v){const g=groupOf(v);if(!g||v==='pos')return '';const ok=g.filter(([k])=>can(k));if(ok.length<2)return '';return `<div class="seg subtabs">${ok.map(([k,l])=>`<button data-go="${k}" class="${k===v?'on':''}">${l}</button>`).join('')}</div>`}
 const VIEW={};
 const st={view:'home',cart:[],held:[],q:'',cat:-1,discount:'',paid:'',pay:'cash',app:'jawwal',ref:'',customer:'',sq:'',sf:'all',range:14,rFrom:'',rTo:'',rTab:'sum',retQ:'',custQ:''};
 
@@ -54,8 +55,8 @@ function printHtml(html){const a=document.getElementById('printArea');a.innerHTM
 
 // ---------- التنقل ----------
 function renderNav(){
- const SOLO={purchases:'المشتريات',sup:'الموردين',close:'إغلاق الصندوق',expenses:'المصاريف'};
- const items=NAV.map(n=>{const g=groupOf(n[0]);if(!g)return n;const ok=g.filter(([k])=>can(k));if(ok.length===g.length)return n;return ok.length?[ok[0][0],SOLO[ok[0][0]],n[2]]:n}).filter(([k])=>can(k));const isOn=k=>st.view===k||(groupOf(k)||[]).some(([x])=>x===st.view);
+ const SOLO={home:'الرئيسية',reports:'التقارير',pos:'الكاشير',returns:'الفواتير والمرتجعات',purchases:'المشتريات',sup:'الموردين',settings:'الإعدادات',close:'إغلاق الصندوق',expenses:'المصاريف'};
+ const items=NAV.map(n=>{const g=groupOf(n[0]);if(!g)return n;const ok=g.filter(([k])=>can(k));if(ok.length===g.length)return n;if(ok.length>1)return [ok[0][0],n[1],n[2]];return ok.length?[ok[0][0],SOLO[ok[0][0]],n[2]]:n}).filter(([k])=>can(k));const isOn=k=>st.view===k||(groupOf(k)||[]).some(([x])=>x===st.view);
  document.getElementById('nav').innerHTML=items.map(([k,l,i])=>`<button data-go="${k}" class="${isOn(k)?'on':''}">${ico(i)}<span>${l}</span>${k==='stock'&&alerts().n?`<em>${num(alerts().n)}</em>`:''}</button>`).join('');
  document.getElementById('mobnav').innerHTML=items.map(([k,l])=>`<button data-go="${k}" class="${isOn(k)?'on':''}">${l}</button>`).join('');
  const u=CUR.user;document.getElementById('who').innerHTML=u?`<span class="av">${esc(u.name[0]||'؟')}</span><span>${esc(u.name)}<small>${ROLES[u.role]}</small></span>`:'';

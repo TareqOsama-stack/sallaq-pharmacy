@@ -5,7 +5,7 @@
    بيشتغل عليها برنامج الكاشير والمخزون، فما في داعي تعدّل هون.
 
    يا طارق: بعد ما تعمل مشروع Supabase للبرنامج، حط هون نفس
-   الرابط والمفتاح العام (anon) اللي حطيتهم بإعدادات البرنامج.
+   الرابط والمفتاح العام (anon أو publishable) اللي حطيتهم بإعدادات البرنامج.
    المفتاح العام آمن بالموقع: بيقدر يقرأ بس قائمة الأصناف
    (الاسم والسعر وإذا متوفر)، وما بيشوف أسعار الشراء ولا المبيعات.
 
@@ -53,7 +53,8 @@ window.SALLAQ_DB = {
   const ctl = new AbortController();
   setTimeout(() => ctl.abort(), 8000);
   fetch(cfg.url.replace(/\/+$/, '') + '/rest/v1/website_products?select=name,type,category,price,unit,in_stock,note,rx&order=name', {
-    headers: { apikey: cfg.anonKey, Authorization: 'Bearer ' + cfg.anonKey }, signal: ctl.signal
+    // المفتاح القديم (anon) بينبعت كمان كـ Authorization، والجديد (publishable) بس كـ apikey
+    headers: Object.assign({ apikey: cfg.anonKey }, /^eyJ/.test(cfg.anonKey) ? { Authorization: 'Bearer ' + cfg.anonKey } : {}), signal: ctl.signal
   }).then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(rows => {
       if (!Array.isArray(rows) || !apply(rows, true)) return;

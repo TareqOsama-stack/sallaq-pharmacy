@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="assets/css/main.css">
 <script>document.documentElement.classList.replace('no-js','js');if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('reduced');</script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Pharmacy","name":"صيدلية السلاق","telephone":"+972567240653","address":{"@type":"PostalAddress","streetAddress":"بجوار باندا مول، الرمال","addressLocality":"غزة","addressCountry":"PS"}}
+{"@context":"https://schema.org","@type":"Pharmacy","name":"صيدلية السلاق","telephone":"+972567240653","address":{"@type":"PostalAddress","streetAddress":"بجوار باندا مول، الرمال","addressLocality":"غزة","addressCountry":"PS"},"openingHours":"Mo-Su 09:00-21:00"}
 </script>
 </head>
 <body>
@@ -164,15 +164,20 @@
   </div>
 </section>
 
-<!-- ===================== الأدوية والمنتجات (البيانات في assets/js/products.js) ===================== -->
+<!-- ===================== الأدوية والمنتجات (من قاعدة بيانات البرنامج، أو أمثلة products.js لحد ما تنربط) ===================== -->
 <section class="shop" id="shop">
   <div class="wrap">
     <header class="sec-head">
       <h2 class="sec-title" data-split>الأدوية والمنتجات</h2>
       <p class="sec-sub">تصفّح بعض ما تجده عندنا، واطلب أي منتج على واتساب لنؤكد لك توفّره وسعره.</p>
     </header>
-    <div class="tabs" role="tablist" aria-label="تصنيفات المنتجات"><span class="tabs__pill" aria-hidden="true"></span></div>
+    <div class="shop__bar">
+      <label class="shop__search"><span class="sr-only">ابحث عن دواء أو منتج</span><input id="shop-q" type="search" placeholder="ابحث عن دواء أو منتج…" autocomplete="off" enterkeyhint="search"></label>
+      <div class="tabs" role="tablist" aria-label="تصنيفات المنتجات"><span class="tabs__pill" aria-hidden="true"></span></div>
+    </div>
     <ul class="shop__grid" id="shop-grid"></ul>
+    <p class="shop__empty" id="shop-empty" hidden>ما لقينا هالصنف هون، بس ممكن يكون عندنا. <a href="https://wa.me/972567240653" target="_blank" rel="noopener">اسألنا على واتساب</a></p>
+    <div class="shop__more"><button type="button" class="btn btn--ghost-dark" id="shop-more" hidden>اعرض أصناف أكثر</button></div>
     <noscript><p class="sec-sub">لرؤية المنتجات فعّل جافاسكربت، أو راسلنا على واتساب: 0567 240 653</p></noscript>
     <p class="shop__note">المنتجات المعروضة أمثلة، والتوفّر يتغيّر. اسألنا عن أي دواء غير موجود هنا.</p>
   </div>
@@ -268,8 +273,7 @@
       <dl class="facts">
         <div><dt>العنوان</dt><dd>بجوار باندا مول، الرمال، غزة</dd></div>
         <div><dt>الهاتف وواتساب</dt><dd><a class="ltr" href="tel:+972567240653">0567 240 653</a></dd></div>
-        <!-- أوقات الدوام: أضفها هنا عندما تتأكد منها، مثل: <dd>يوميًا من 8 صباحًا حتى 11 مساءً</dd> -->
-        <div><dt>أوقات الدوام</dt><dd>اتصل بنا لتتأكد من أوقات الدوام اليوم</dd></div>
+        <div><dt>أوقات الدوام</dt><dd>يوميًا من 9 الصبح لـ 9 المسا</dd></div>
       </dl>
       <div class="visit__cta">
         <a class="btn btn--primary" href="https://www.google.com/maps/search/?api=1&query=%D8%A8%D8%A7%D9%86%D8%AF%D8%A7+%D9%85%D9%88%D9%84+%D8%A7%D9%84%D8%B1%D9%85%D8%A7%D9%84+%D8%BA%D8%B2%D8%A9" target="_blank" rel="noopener">افتح الموقع في الخرائط</a>
@@ -349,6 +353,7 @@
 <script src="assets/vendor/Flip.min.js" defer></script>
 <script src="assets/vendor/lenis.min.js" defer></script>
 <script src="assets/js/products.js" defer></script>
+<script src="assets/js/data.js" defer></script>
 <script src="assets/js/main.js" defer></script>
 <script type="module" src="assets/js/scene.js"></script>
 </body>

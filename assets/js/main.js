@@ -167,49 +167,70 @@
   };
   const grid = $('#shop-grid'), tabs = $('.tabs');
   if (grid && window.PRODUCTS) {
-    const cats = window.CATEGORIES || {};
-    grid.innerHTML = window.PRODUCTS.map(p => {
-      const img = p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : (ICONS[p.cat] || ICONS.meds);
-      const msg = 'مرحبًا صيدلية السلاق،\nهل يتوفر: ' + p.name + '؟';
-      return `<li class="prod" data-cat="${esc(p.cat)}">
+    const qIn = $('#shop-q'), more = $('#shop-more'), empty = $('#shop-empty'), note = $('.shop__note');
+    const PAGE = 12;
+    let cat = 'all', q = '', limit = PAGE;
+    const norm = t => String(t || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652]/g, '');
+    const money = v => (Math.round(v * 100) / 100).toLocaleString('ar-EG') + ' ₪';
+    const card = p => {
+      const cats = window.CATEGORIES || {};
+      const img = p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : (ICONS[p.icon || p.cat] || ICONS.meds);
+      const live = p.avail !== undefined;
+      const msg = 'مرحبًا صيدلية السلاق،\n' + (live && !p.avail ? 'متى بيتوفر: ' : 'هل يتوفر: ') + p.name + '؟';
+      const meta = live ? `<div class="prod__meta"><span class="prod__stock ${p.avail ? 'on' : 'off'}">${p.avail ? 'متوفر' : 'غير متوفر حاليًا'}</span>${p.price ? `<b>${money(p.price)}${p.unit ? ` <small>لل${esc(p.unit)}</small>` : ''}</b>` : ''}</div>` : '';
+      return `<li class="prod${live && !p.avail ? ' is-out' : ''}" data-cat="${esc(p.cat)}">
         <div class="prod__img" aria-hidden="true">${img}</div>
-        <span class="prod__cat">${esc(cats[p.cat] || '')}</span>
+        <span class="prod__cat">${esc(cats[p.cat] || '')}${p.rx ? ' • بوصفة طبية' : ''}</span>
         <h3>${esc(p.name)}</h3>
-        <p>${esc(p.note || '')}</p>
-        <a class="prod__cta" href="https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">اطلب عبر واتساب</a>
+        ${p.note ? `<p>${esc(p.note)}</p>` : ''}
+        ${meta}
+        <a class="prod__cta" href="https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${live && !p.avail ? 'اسألنا متى بيتوفر' : 'اطلب عبر واتساب'}</a>
       </li>`;
-    }).join('');
-    const used = Object.keys(cats).filter(k => window.PRODUCTS.some(p => p.cat === k));
-    tabs.insertAdjacentHTML('beforeend', [['all', 'الكل'], ...used.map(k => [k, cats[k]])]
-      .map(([k, label], i) => `<button type="button" role="tab" data-cat="${esc(k)}" aria-selected="${i === 0}">${esc(label)}</button>`).join(''));
+    };
     const pill = $('.tabs__pill');
     const movePill = () => {
       const b = $('button[aria-selected=true]', tabs);
+      if (!b) return;
       pill.style.width = b.offsetWidth + 'px';
       pill.style.transform = `translateX(${b.offsetLeft}px)`;
     };
-    requestAnimationFrame(movePill);
+    const buildTabs = () => {
+      const cats = window.CATEGORIES || {};
+      const used = Object.keys(cats).filter(k => window.PRODUCTS.some(p => p.cat === k));
+      if (cat !== 'all' && !used.includes(cat)) cat = 'all';
+      $$('button', tabs).forEach(b => tabs.removeChild(b));
+      tabs.insertAdjacentHTML('beforeend', [['all', 'الكل'], ...used.map(k => [k, cats[k]])]
+        .map(([k, label]) => `<button type="button" role="tab" data-cat="${esc(k)}" aria-selected="${k === cat}">${esc(label)}</button>`).join(''));
+      requestAnimationFrame(movePill);
+    };
+    const draw = animate => {
+      const nq = norm(q.trim());
+      const list = window.PRODUCTS.filter(p => (cat === 'all' || p.cat === cat) && (!nq || norm(p.name).includes(nq) || norm(p.note).includes(nq)));
+      grid.innerHTML = list.slice(0, limit).map(card).join('');
+      if (more) more.hidden = list.length <= limit;
+      if (empty) empty.hidden = list.length > 0;
+      if (animate && window.gsap && !reduced) gsap.fromTo($$('.prod', grid), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .6, stagger: .03, ease: 'expo.out' });
+      if (window.ScrollTrigger) ScrollTrigger.refresh();
+    };
+    const syncNote = () => {
+      if (!window.SHOP_LIVE) return;
+      if (note) note.textContent = 'الأسعار والتوفّر من مخزون الصيدلية مباشرة. اسألنا عن أي دواء مش موجود هنا.';
+      const sub = $('#shop .sec-sub'); if (sub) sub.textContent = 'ابحث عن أي دواء أو منتج، وشوف سعره وإذا متوفر عندنا هلأ، واطلبه على واتساب.';
+    };
+    buildTabs(); draw(false); syncNote();
     addEventListener('resize', movePill);
     if (document.fonts) document.fonts.ready.then(movePill);
+    // لما توصل الأصناف من قاعدة بيانات البرنامج
+    addEventListener('sallaq:products', () => { limit = PAGE; buildTabs(); draw(true); syncNote(); });
     tabs.addEventListener('click', e => {
       const btn = e.target.closest('button');
       if (!btn || btn.getAttribute('aria-selected') === 'true') return;
       $$('button', tabs).forEach(b => b.setAttribute('aria-selected', b === btn));
       movePill();
-      const cat = btn.dataset.cat, items = $$('.prod', grid);
-      const apply = () => items.forEach(li => { li.hidden = !(cat === 'all' || li.dataset.cat === cat); });
-      if (window.Flip && window.gsap && !reduced) {
-        // ننهي حركة الدخول قبل الفلترة حتى لا تعلق البطاقات في منتصفها
-        gsap.killTweensOf(items);
-        gsap.set(items, { clearProps: 'transform,opacity' });
-        const state = Flip.getState(items);
-        apply();
-        Flip.from(state, { duration: .8, ease: 'expo.inOut', stagger: .02, absolute: true,
-          onEnter: els => gsap.fromTo(els, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .7, ease: 'expo.out', delay: .2 }),
-          onLeave: els => gsap.to(els, { opacity: 0, y: -12, duration: .35, ease: 'expo.in' }),
-          onComplete: () => { if (window.ScrollTrigger) ScrollTrigger.refresh(); } });
-      } else apply();
+      cat = btn.dataset.cat; limit = PAGE; draw(true);
     });
+    if (qIn) qIn.addEventListener('input', () => { q = qIn.value; limit = PAGE; draw(false); });
+    if (more) more.addEventListener('click', () => { limit += PAGE; draw(false); });
     // أسهم لوحة المفاتيح بين التصنيفات
     tabs.addEventListener('keydown', e => {
       if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;

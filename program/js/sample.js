@@ -35,13 +35,13 @@ function buildSample(){
  ];
  const prods=P.map((p,i)=>{const t=TYPES[tIdx(p[2])];
   return put({kind:'product',name:p[0],cat:p[1],type:p[2],units:makeUnits(t.u,p[3].length?p[3]:t.c,p[5]),cost:p[4],sup:SUP[p[6]].id,
-   barcode:'62'+String(1000000000+i*7919+Math.round(rnd()*9999)).slice(0,11),min:0,shelf:'رف '+(1+i%8),rx:p[1]===1||p[1]===2,active:true},true)});
+   barcode:ean13('62'+String(1000000000+i*7919+Math.round(rnd()*9999)).slice(0,10)),min:0,shelf:'رف '+(1+i%8),rx:p[1]===1||p[1]===2,active:true},true)});
  prods.forEach(p=>p.min=p.units[0].q*3);
  const cust=[['أبو خليل','059-700-1122'],['أم محمد','059-700-3344'],['الحاج سليم','056-700-5566'],['عيادة الأمل','059-700-7788']].map(c=>put({kind:'customer',name:c[0],phone:c[1],note:''},true));
  // المبيعات
  const sales=[];const sold={};
- for(let d=-75;d<=0;d++){
-  const day=addDays(T0,d);const base=day.getDay()===5?16:24;const trend=1+(d+75)/260;
+ for(let d=-95;d<=0;d++){
+  const day=addDays(T0,d);const base=day.getDay()===5?16:24;const trend=1+(d+95)/300;
   const n=Math.round((base+rnd()*14)*trend);
   for(let k=0;k<n;k++){
    const t=+new Date(day.getFullYear(),day.getMonth(),day.getDate(),9+Math.floor(rnd()*12),Math.floor(rnd()*60));if(t>now)continue;
@@ -55,7 +55,7 @@ function buildSample(){
   }
  }
  // مخزون أول المدة: اللي انباع + الباقي
- const t80=+addDays(T0,-80);
+ const t80=+addDays(T0,-100);
  const lowIdx=new Set([3,10,27,34]);
  prods.forEach((p,i)=>{
   const big=p.units[0].q;const remain=lowIdx.has(i)?big+(p.units.length>1?p.units[p.units.length-1].q*3:0):Math.round(3+rnd()*14)*big+(big>1?Math.floor(rnd()*big):0);
@@ -86,7 +86,7 @@ function buildSample(){
  // مصاريف
  const m0=new Date(T0.getFullYear(),T0.getMonth(),1);
  [['إيجار',1200,0],['كهرباء ومولد',380,2],['إنترنت واتصالات',90,3],['نظافة',60,9],['مواصلات وتوصيل',45,12]].forEach(([c,a,d])=>{
-  for(const base of [+new Date(m0.getFullYear(),m0.getMonth()-1,1),+m0]){const t=base+d*864e5+10*36e5;if(t<now)put({kind:'expense',cat:c,amount:a,t,method:'cash',note:''},true)}});
+  for(const base of [-3,-2,-1,0].map(k=>+new Date(m0.getFullYear(),m0.getMonth()+k,1))){const t=base+d*864e5+10*36e5;if(t<now)put({kind:'expense',cat:c,amount:a,t,method:'cash',note:''},true)}});
  // مرتجع
  const s1=all('sale').filter(s=>s.t<+addDays(T0,-1)).slice(-5)[0];
  if(s1){CUR.user=users[0];makeReturn(s1,[{i:0,qty:1}],'cash','الزبون غيّر رأيه');CUR.user=null}

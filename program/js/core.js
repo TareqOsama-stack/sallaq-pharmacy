@@ -13,6 +13,8 @@ const fmtTime=t=>new Date(t).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'
 const fmtDT=t=>fmtDate(t)+' • '+fmtTime(t);
 const isoDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const parseDay=s=>{const [y,m,d]=s.split('-').map(Number);return +new Date(y,m-1,d)};
+// رقم التحقق لباركود EAN-13 (١٢ رقم + رقم التحقق)
+const ean13=d=>{d=String(d).slice(0,12);let t=0;for(let i=0;i<12;i++)t+=(+d[i])*(i%2?3:1);return d+((10-t%10)%10)};
 const today0=()=>startOfDay(new Date());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8)+(DEVICE||'').slice(0,3);
 const hashPin=p=>{let h=5381;for(const c of String(p))h=((h<<5)+h+c.charCodeAt(0))|0;return 'h'+(h>>>0).toString(36)};

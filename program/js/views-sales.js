@@ -3,30 +3,87 @@
 const pct=(a,b)=>b?Math.round((a-b)/b*100):(a?100:0);
 const chg=(a,b)=>{const v=pct(a,b);return `<span class="chg ${v>=0?'up':'down'}">${v>=0?'▲':'▼'} ${num(Math.abs(v))}٪</span>`};
 const bars=(vals,labels,hiLast)=>{const mx=Math.max(...vals,1);return `<div class="bars">${vals.map((v,i)=>`<div class="bar ${hiLast&&i===vals.length-1?'t':''}" title="${esc(labels[i].t||'')}: ${money(v)}"><i style="height:${Math.max(2,v/mx*100)}%"></i><span>${labels[i].l}</span></div>`).join('')}</div>`};
+// الفرق بين رقمين مكتوب بالكلام: زيادة / نقص / نفس الشي
+const DAYN=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const dayMon=t=>new Date(t).toLocaleDateString('ar-EG',{day:'numeric',month:'long'});
+function difTxt(a,b){a=r2(a);b=r2(b);const d=r2(a-b);if(!d)return '<span class="dif">نفس الشي</span>';
+ const p=b?Math.round(Math.abs(d)/b*100):null;
+ return `<span class="dif ${d>0?'up':'down'}">${d>0?'زيادة':'نقص'} ${money(Math.abs(d))}${p!=null?` <small>(${num(p)}٪)</small>`:''}</span>`}
+
+// خط المؤشر: آخر ١٣ أسبوع، خط للبيع وخط للمصاريف
+function trendData(){const t0=+today0(),now=Date.now(),dow=(new Date(t0).getDay()+1)%7,w0=+addDays(new Date(t0),-dow);const out=[];
+ for(let i=13;i>=1;i--){const a=+addDays(new Date(w0),-7*i),b=+addDays(new Date(a),7);const g=agg(a,b);
+  out.push({a,b,s:r2(g.net),e:r2(g.exp)})}
+ return out}
+function niceMax(v){if(v<=0)return 100;const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of [1,1.5,2,2.5,3,4,5,6,8,10])if(m*p>=v)return m*p;return 10*p}
+const shortMoney=v=>v>=1000?num(r2(v/1000))+' ألف':num(Math.round(v));
+function trendSvg(D){const sm=innerWidth<600,W=sm?360:720,H=sm?250:270,L=sm?26:36,R=sm?54:70,T=16,B=40;const pw=W-L-R,ph=H-T-B;
+ const mx=niceMax(Math.max(...D.map(d=>Math.max(d.s,d.e))));const n=D.length;
+ // من اليمين للشمال: أقدم أسبوع عاليمين، والأسبوع الحالي عالشمال
+ const X=i=>L+pw-(i/(n-1))*pw,Y=v=>T+ph-(v/mx)*ph;
+ const path=k=>D.map((d,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(d[k]).toFixed(1)).join(' ');
+ let g='';for(let k=0;k<=4;k++){const v=mx*k/4,y=Y(v);g+=`<line x1="${L}" x2="${L+pw}" y1="${y}" y2="${y}" class="gl${k?'':' base'}"/><text x="${L+pw+8}" y="${y+4}" class="ax" text-anchor="start">${shortMoney(v)}</text>`}
+ let xl='';D.forEach((d,i)=>{if((sm?(n-1-i)%3:i%2)&&i!==n-1)return;xl+=`<text x="${X(i)}" y="${H-12}" class="ax" text-anchor="middle">${dayMon(d.a)}</text>`});
+ const last=n-1;
+ return `<svg viewBox="0 0 ${W} ${H}" class="trend" role="img" aria-label="خط البيع وخط المصاريف لآخر ١٣ أسبوع">
+  ${g}${xl}
+  <path d="${path('e')}" class="ln e"/><path d="${path('s')}" class="ln s"/>
+  ${D.map((d,i)=>`<circle cx="${X(i)}" cy="${Y(d.s)}" r="${i===last?5:3.5}" class="pt s"/><circle cx="${X(i)}" cy="${Y(d.e)}" r="${i===last?5:3.5}" class="pt e"/>`).join('')}
+  <line class="cross" x1="0" x2="0" y1="${T}" y2="${T+ph}"/>
+  ${D.map((d,i)=>`<rect class="hit" data-i="${i}" x="${X(i)-pw/(n-1)/2}" y="${T}" width="${pw/(n-1)}" height="${ph}"/>`).join('')}
+ </svg>`}
+function trendTip(d){return `<b>من السبت ${dayMon(d.a)} للجمعة ${dayMon(+addDays(new Date(d.b),-1))}</b>
+ <span><i class="sw s"></i>البيع ${money(d.s)}</span><span><i class="sw e"></i>المصاريف ${money(d.e)}</span>`}
 
 // ================= الرئيسية =================
 VIEW.home={html(){
  const ps=periods();const {low,exp}=alerts();const S=settings();const cst=can('cost');
  const owed=all('supplier').reduce((a,s)=>a+supBalance(s.id),0);const debts=all('customer').reduce((a,c)=>a+Math.max(0,custBalance(c.id)),0);
- const r=st.range;const days=[];for(let i=r-1;i>=0;i--){const d=addDays(today0(),-i);days.push({v:agg(+d,+addDays(d,1)).net,l:{l:(r<=14||i%3===0)?d.getDate():'',t:fmtDate(d)}})}
- const top=Object.entries(ps[2].cur.byP).sort((a,b)=>b[1]-a[1]).slice(0,6);
- const hours=ps[1].cur.byHour.slice(9,21);const cash=cashOfDay(+today0());
+ const top=Object.entries(ps[2].cur.byP).sort((a,b)=>b[1]-a[1]).slice(0,6);const cash=cashOfDay(+today0());
  const hr=new Date().getHours();const greet=hr<12?'صباح الخير':'مسا الخير';
+ // آخر ٧ أيام، وكل يوم مع نفس اليوم بالأسبوع الماضي
+ const t0=+today0(),now=Date.now(),W7=7*864e5;const rows=[];let s7=0,p7=0;
+ for(let i=0;i<7;i++){const a=+addDays(new Date(t0),-i),b=i?+addDays(new Date(a),1):now+1;
+  const cur=agg(a,b).net,prev=agg(a-W7,b-W7).net;s7+=cur;p7+=prev;
+  rows.push(`<tr class="${i?'':'tdy'}"><td data-l="اليوم"><b>${i===0?'اليوم':i===1?'أمس':DAYN[new Date(a).getDay()]}</b> <small>${i===0?'لحد هلق':(i===1?DAYN[new Date(a).getDay()]+' ':'')+dayMon(a)}</small></td>
+   <td data-l="البيع" class="num"><b>${money(cur)}</b></td><td data-l="${i?'نفس اليوم قبل أسبوع':'قبل أسبوع لنفس الساعة'}" class="num">${money(prev)}</td><td data-l="الفرق">${difTxt(cur,prev)}</td></tr>`)}
+ const dow=(new Date(t0).getDay()+1)%7,w0=+addDays(new Date(t0),-dow),d=new Date(t0),m0=+new Date(d.getFullYear(),d.getMonth(),1),pm0=+new Date(d.getFullYear(),d.getMonth()-1,1),ppm0=+new Date(d.getFullYear(),d.getMonth()-2,1);
+ const mName=t=>new Date(t).toLocaleDateString('ar-EG',{month:'long'});
+ const cmp=[
+  ['هذا الأسبوع لحد هلق',agg(w0,now+1).net,'الأسبوع الماضي لنفس اليوم والساعة',agg(w0-W7,now-W7).net],
+  ['الأسبوع الماضي كامل',agg(w0-W7,w0).net,'الأسبوع اللي قبله كامل',agg(w0-2*W7,w0-W7).net],
+  [`شهر ${mName(m0)} لحد هلق`,ps[2].cur.net,`شهر ${mName(pm0)} لنفس اليوم`,ps[2].prev.net],
+  [`شهر ${mName(pm0)} كامل`,agg(pm0,m0).net,`شهر ${mName(ppm0)} كامل`,agg(ppm0,pm0).net]];
+ const D=trendData();const tS=D.reduce((a,x)=>a+x.s,0),tE=D.reduce((a,x)=>a+x.e,0);
  return `<header class="top"><div><h1>${greet} ${esc(CUR.user?.name||'')}، كيف ماشي البيع؟</h1><div class="sub">${fmtDate(Date.now())} • الدوام من ${esc(S.hours)}${S.sample?' • <b class="orange">بيانات تجريبية</b>':''}</div></div>
   <div class="acts"><button class="btn navy" data-go="pos">${ico('pos')} بيع جديد</button>${can('purchases')?`<button class="btn" data-go="purchases">${ico('cart')} فاتورة شراء</button>`:''}</div></header>
  <div class="grid kpis">${ps.map(p=>`<div class="card kpi ${p.k==='today'?'today':''}"><h3>${p.t}</h3><div class="big">${money(p.cur.net)}</div>
-  <div class="row"><span>${p.vs}</span>${chg(p.cur.net,p.prev.net)}</div>
-  <div class="row">${cst?`<span>الربح <b>${money(p.cur.gp)}</b> ${chg(p.cur.gp,p.prev.gp)}</span>`:''}<span>الفواتير <b>${num(p.cur.n)}</b></span></div></div>`).join('')}</div>
+  <div class="row">${cst?`<span>الربح <b>${money(p.cur.gp)}</b></span>`:''}<span>الفواتير <b>${num(p.cur.n)}</b></span></div></div>`).join('')}</div>
  <div class="grid mini4"><div class="card"><span>بالدرج اليوم (نقدي)</span><b>${money(cash.net)}</b></div><div class="card"><span>متوسط الفاتورة اليوم</span><b>${money(ps[0].cur.avg)}</b></div><div class="card"><span>ديون الزبائن</span><b class="orange">${money(debts)}</b></div>${cst?`<div class="card"><span>علينا للموردين</span><b class="orange">${money(owed)}</b></div>`:`<div class="card"><span>مرتجعات اليوم</span><b>${money(ps[0].cur.ret)}</b></div>`}</div>
- <div class="grid two"><div class="card"><div class="hd"><h2>المبيعات اليومية</h2><div class="seg">${[7,14,30].map(n=>`<button data-range="${n}" class="${r===n?'on':''}">${num(n)} يوم</button>`).join('')}</div></div>
-  ${bars(days.map(x=>x.v),days.map(x=>x.l),true)}<div class="note">العمود البرتقالي هو اليوم</div></div>
-  <div class="card"><h2>الأكثر بيعاً هذا الشهر</h2><div class="list">${top.map(([id,v],i)=>{const p=get(id);return p?`<div class="li"><span class="rk">${num(i+1)}</span><span class="n">${esc(p.name)}<small>${esc(p.type)}</small></span><b class="num">${money(v)}</b></div>`:''}).join('')||'<div class="empty">ما في مبيعات لسا</div>'}</div></div></div>
- <div class="grid two">
+ <div class="grid cmp2">
+  <div class="card" id="days7"><h2>آخر ٧ أيام</h2><div class="note">كل يوم مع نفس اليوم بالأسبوع اللي قبله</div>
+   <table class="days"><thead><tr><th>اليوم</th><th>البيع</th><th>نفس اليوم قبل أسبوع</th><th>الفرق</th></tr></thead><tbody>${rows.join('')}</tbody>
+   <tfoot><tr><td data-l=""><b>مجموع الـ٧ أيام</b></td><td data-l="البيع" class="num"><b>${money(s7)}</b></td><td data-l="الـ٧ أيام اللي قبلهم" class="num">${money(p7)}</td><td data-l="الفرق">${difTxt(s7,p7)}</td></tr></tfoot></table></div>
+  <div class="card" id="cmpP"><h2>الأسبوع والشهر</h2><div class="cmps">${cmp.map(([l1,v1,l2,v2])=>`<div class="cmp"><div><span>${l1}</span><b>${money(v1)}</b></div><div><span>${l2}</span><b class="m">${money(v2)}</b></div><div class="d">${difTxt(v1,v2)}</div></div>`).join('')}</div></div>
+ </div>
+ <div class="card" id="trendC"><div class="hd"><h2>حركة الصيدلية آخر ٣ شهور</h2><div class="lgd"><span><i class="sw s"></i>البيع</span><span><i class="sw e dash"></i>المصاريف</span></div></div>
+  <div class="note">كل نقطة أسبوع كامل من السبت للجمعة، آخر ١٣ أسبوع. أقدم أسبوع عاليمين والأسبوع الماضي عالشمال. مرّر أو اضغط على أي أسبوع لتشوف أرقامه.</div>
+  <div class="trendW">${trendSvg(D)}<div class="ttip" hidden></div></div>
+  <div class="tsum"><span>البيع بالـ١٣ أسبوع <b>${money(tS)}</b></span><span>المصاريف <b>${money(tE)}</b></span></div>
+  <details class="more"><summary>أرقام كل أسبوع</summary><table class="stack"><thead><tr><th>الأسبوع</th><th>البيع</th><th>المصاريف</th></tr></thead><tbody>${D.slice().reverse().map(x=>`<tr><td data-l="الأسبوع">من ${dayMon(x.a)}</td><td data-l="البيع" class="num">${money(x.s)}</td><td data-l="المصاريف" class="num">${money(x.e)}</td></tr>`).join('')}</tbody></table></details>
+ </div>
+ <div class="grid three">
+  <div class="card"><h2>الأكثر بيعاً هذا الشهر</h2><div class="list">${top.map(([id,v],i)=>{const p=get(id);return p?`<div class="li"><span class="rk">${num(i+1)}</span><span class="n">${esc(p.name)}<small>${esc(p.type)}</small></span><b class="num">${money(v)}</b></div>`:''}).join('')||'<div class="empty">ما في مبيعات لسا</div>'}</div></div>
   <div class="card"><div class="hd"><h2>نواقص لازم تنطلب</h2><span class="tag t-bad">${num(low.length)}</span></div><div class="list">${low.slice(0,6).map(p=>`<div class="li"><span class="n">${esc(p.name)}<small>${esc(get(p.sup)?.name||'')}</small></span><span class="tag t-bad">باقي ${breakdown(p,stockOf(p.id))}</span></div>`).join('')||'<div class="empty">ما في نواقص</div>'}</div>${low.length?'<button class="btn sm" data-go="stock" data-f="low">كل النواقص</button>':''}</div>
   <div class="card"><div class="hd"><h2>قرب انتهاء الصلاحية</h2><span class="tag t-warn">${num(exp.length)}</span></div><div class="list">${exp.sort((a,b)=>nearExp(a.id)-nearExp(b.id)).slice(0,6).map(p=>{const d=daysTo(nearExp(p.id));return `<div class="li"><span class="n">${esc(p.name)}<small>${fmtDate(nearExp(p.id))}</small></span><span class="tag ${d<=30?'t-bad':'t-warn'}">${d<=0?'منتهي':'بعد '+num(d)+' يوم'}</span></div>`}).join('')||'<div class="empty">كله تمام</div>'}</div></div>
  </div>`},
- after(m){m.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{st.range=+b.dataset.range;render()});
-  m.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{st.sf=b.dataset.f}))}
+ after(m){m.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{st.sf=b.dataset.f}));
+  const w=m.querySelector('.trendW');if(!w)return;const D=trendData(),tip=w.querySelector('.ttip'),cr=w.querySelector('.cross'),svg=w.querySelector('svg');
+  const show=r=>{const i=+r.dataset.i,x=+r.getAttribute('x')+(+r.getAttribute('width'))/2;cr.setAttribute('x1',x);cr.setAttribute('x2',x);cr.classList.add('on');
+   tip.innerHTML=trendTip(D[i]);tip.hidden=false;const sw=svg.getBoundingClientRect(),ww=w.getBoundingClientRect();const px=sw.left-ww.left+x/svg.viewBox.baseVal.width*sw.width;
+   tip.style.left=Math.min(Math.max(4,px-tip.offsetWidth/2),w.clientWidth-tip.offsetWidth-4)+'px'};
+  w.querySelectorAll('.hit').forEach(r=>{r.addEventListener('mouseenter',()=>show(r));r.addEventListener('click',()=>show(r))});
+  svg.addEventListener('mouseleave',()=>{tip.hidden=true;cr.classList.remove('on')})}
 };
 
 // ================= الكاشير =================
@@ -74,7 +131,7 @@ VIEW.pos={html(){
  const change=st.pay==='cash'?Math.max(0,(given??t.total)-t.total):0;const left=st.pay==='debt'?Math.max(0,t.total-(given||0)):0;
  return `<header class="top"><div><h1>الكاشير</h1><div class="sub">امسح الباركود أو اكتب الاسم واضغط إدخال • F2 للبحث • F9 لإتمام البيع</div></div><div class="acts"><button class="btn sm" data-go="returns">الفواتير السابقة</button>${st.held.length?`<button class="btn sm" id="heldBtn">فواتير معلقة <em class="badge">${num(st.held.length)}</em></button>`:''}<span class="pill">فاتورة رقم ${num(nextNo('sale'))}</span></div></header>
  <div class="pos"><div class="pos-left">
-  <div class="search"><input id="posq" placeholder="باركود أو اسم الصنف…" value="${esc(st.q)}" autocomplete="off" autofocus></div>
+  <div class="search"><input id="posq" placeholder="باركود أو اسم الصنف…" value="${esc(st.q)}" autocomplete="off" autofocus>${camBtn('posCam','<span>مسح بالكاميرا</span>')}</div>
   <div class="chips one"><button class="chip ${st.cat<0?'on':''}" data-cat="-1">الكل</button>${CATS.map((c,i)=>ps.some(p=>p.cat===i)?`<button class="chip ${st.cat===i?'on':''}" data-cat="${i}">${c}</button>`:'').join('')}</div>
   <div class="tiles" data-sk="tiles">${items.map(p=>{const s=stockOf(p.id),su=sellUnits(p);return `<button class="tile ${s>0?'':'out'}" data-add="${p.id}"><span class="typ">${esc(p.type)}${p.rx?' • بوصفة':''}</span><b>${esc(p.name)}</b><small>${s>0?'متوفر '+breakdown(p,s):'نفد من المخزون'}</small><span class="pr">${money(su[0]?.price)}${su.length>1?` <small>/ ${esc(su[0].n)}</small>`:''}</span></button>`}).join('')||`<div class="empty">ما لقينا صنف بهالاسم${can('stock')?' • <button class="btn sm" id="quickAdd">أضفه كصنف جديد</button>':''}</div>`}</div>
  </div>
@@ -103,6 +160,10 @@ VIEW.pos={html(){
    const ex=products().find(p=>p.barcode===v);
    if(ex){st.q='';addUnit(ex.id,sellUnits(ex)[0].n).then(()=>{render();focusPos()});return}
    const p=products().find(p=>p.name.includes(v));if(p){st.q='';render();pickUnit(p.id)}else toast('ما لقينا الصنف',true)};
+  m.querySelector('#posCam').onclick=()=>scanDlg({title:'مسح الأصناف للفاتورة',many:true,onClose:focusPos,onCode:async code=>{const p=findByCode(code);
+   if(!p)return {ok:false,text:`الباركود ${code} مش مسجّل لأي صنف`};const u=sellUnits(p)[0];if(!u)return {ok:false,text:`${p.name}: ما إله سعر بيع`};
+   const ok=await addUnit(p.id,u.n);render();if(!ok)return {ok:false,text:`ما انضاف: ${p.name}`};
+   const c=st.cart.find(x=>x.pid===p.id&&x.unit===u.n);return {ok:true,text:`${p.name} • ${u.n} • ${money(u.price)} • بالفاتورة ${num(c?.qty||1)}`}}});
   m.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{st.cat=+b.dataset.cat;render()});
   m.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>pickUnit(b.dataset.add));
   m.querySelectorAll('[data-inc]').forEach(b=>b.onclick=async()=>{const c=st.cart[+b.dataset.inc];if(await addUnit(c.pid,c.unit))render()});

@@ -218,3 +218,46 @@ details.more{border:1px solid var(--line);border-radius:12px;padding:0 12px}
 details.more>summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--ink2,var(--ink));list-style-position:inside}
 details.more[open]{padding-bottom:12px}details.more[open]>summary{margin-bottom:6px}
 details.more>*+*{margin-top:10px}
+/* الرئيسية: المقارنة بالأرقام وخط المؤشر */
+.cmp2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);margin-bottom:14px}
+.dif{font-weight:600;white-space:nowrap;color:var(--mute)}.dif small{font-weight:500}
+.dif.up{color:var(--good)}.dif.down{color:var(--bad)}
+table.days td,table.days th{padding:9px 8px}table.days small{color:var(--mute);font-size:12px}
+table.days tr.tdy td{background:var(--orSoft)}table.days tfoot td{border-top:2px solid var(--line);border-bottom:0}
+.cmps{display:grid;gap:10px;margin-top:8px}
+.cmp{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.cmp>div{display:grid;gap:2px}.cmp span{font-size:12.5px;color:var(--mute)}.cmp b{font-size:17px}.cmp b.m{font-weight:600;color:var(--mute)}
+.cmp .d{text-align:end}
+#trendC{margin-bottom:14px}.lgd{display:flex;gap:14px;font-size:13px;color:var(--mute)}.lgd span{display:flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:18px;height:0;border-top:3px solid var(--ser-s)}.sw.e{border-top-color:var(--ser-e)}.sw.dash{border-top-style:dashed}
+:root{--ser-s:light-dark(#1F6FB2,#5D9BD0);--ser-e:light-dark(#D9600E,#E87A33)}
+.trendW{position:relative;margin-top:6px}
+svg.trend{width:100%;height:auto;display:block;overflow:visible;direction:ltr}
+svg.trend .gl{stroke:var(--line);stroke-width:1}svg.trend .gl.base{stroke:var(--mute);stroke-opacity:.5}
+svg.trend .ax{fill:var(--mute);font-size:12px;font-family:inherit}
+svg.trend .ln{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+svg.trend .ln.s{stroke:var(--ser-s)}svg.trend .ln.e{stroke:var(--ser-e);stroke-dasharray:7 5}
+svg.trend .pt{stroke:var(--card);stroke-width:2}svg.trend .pt.s{fill:var(--ser-s)}svg.trend .pt.e{fill:var(--ser-e)}
+svg.trend .hit{fill:transparent;cursor:pointer}svg.trend .cross{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3;display:none}svg.trend .cross.on{display:inline}
+.ttip{position:absolute;top:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:0 6px 18px #0002;font-size:13px;display:grid;gap:3px;pointer-events:none;white-space:nowrap;z-index:2}
+.ttip[hidden]{display:none}.ttip span{display:flex;align-items:center;gap:6px}
+.tsum{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--mute)}.tsum b{color:var(--ink)}
+@media(max-width:1000px){.cmp2{grid-template-columns:1fr}}
+@media(max-width:600px){.cmp{grid-template-columns:1fr 1fr}.cmp .d{grid-column:1/-1;text-align:start}svg.trend .ax{font-size:11px}table.days thead{display:none}table.days tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:10px 8px;border-bottom:1px solid var(--line)}table.days td{display:block;padding:0!important;border:0!important;background:none!important}table.days td:nth-child(even){text-align:end}table.days td:nth-child(3){font-size:13px;color:var(--mute)}table.days td:nth-child(3)::before{content:attr(data-l) ': '}table.days tr.tdy{background:var(--orSoft);border-radius:10px}table.days tfoot tr{border-bottom:0;border-top:2px solid var(--line)}}
+/* مسح الباركود بالكاميرا */
+.search{display:flex;gap:8px}.search input{flex:1;min-width:0}
+.cam-btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}.cam-btn svg{width:20px;height:20px}
+.search .cam-btn{height:54px;border-radius:12px;padding:0 16px;background:var(--navy);color:#fff;border-color:var(--navy);font-size:15px}
+dialog.scn{width:min(520px,96vw)}
+.cam{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:4/3;max-height:58vh;display:grid;place-items:center}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .aim{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.cam .aim i{width:80%;height:46%;border:3px solid #ffffffcc;border-radius:14px;box-shadow:0 0 0 999px #0006;transition:border-color .2s}
+.cam.hit .aim i{border-color:#4cc98a}.cam.miss .aim i{border-color:#ff8077}
+.cam-msg{position:absolute;inset:auto 12px 12px;background:#000b;color:#fff;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.6;text-align:center}
+.cam-msg[hidden]{display:none}.cam.err .aim{display:none}.cam.err .cam-msg{inset:auto 12px;position:relative}
+.sc-hint{font-size:13.5px;color:var(--mute)}
+.sc-log{display:grid;gap:6px}.sc-log:empty{display:none}
+.sc-row{padding:8px 12px;border-radius:10px;background:var(--goodSoft);color:var(--good);font-weight:600;font-size:14px}
+.sc-row.bad{background:var(--badSoft);color:var(--bad)}
+@media(max-width:600px){.search .cam-btn span{display:none}.search .cam-btn{padding:0 14px}.search .cam-btn svg{width:24px;height:24px}.padd .cam-btn span{display:none}}

@@ -1,6 +1,6 @@
 /* الواجهة: القائمة، النوافذ، التنبيهات، والتنقل بين الأقسام */
 'use strict';
-const ICONS={
+const ICONS={cam:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/>',
  home:'<path d="M3 12l9-8 9 8M5 10v10h14V10"/>',
  pos:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/>',
  ret:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>',

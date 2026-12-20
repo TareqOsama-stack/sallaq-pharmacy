@@ -164,7 +164,7 @@ VIEW.settings={html(){
  <div class="grid two"><div class="card"><h2>الربط بين الأجهزة والموقع</h2>
   <p class="sub">لما تربط البرنامج بقاعدة بيانات سوبابيس، كل الأجهزة بتشوف نفس الأصناف والمبيعات، والموقع بياخد الأصناف والأسعار منها. كل جهاز بيضل شغّال لو قطع النت وبيزامن لما يرجع.</p>
   <div id="syncPill2" class="pill">${SYNC.state==='ok'?'متصل ومتزامن':syncReady()?'مربوط':'مش مربوط لسا'}${SYNC.err?' • '+esc(SYNC.err):''}</div>
-  <form id="syf" class="form"><label class="f">رابط المشروع<input name="url" dir="ltr" placeholder="https://xxxx.supabase.co" value="${esc(sy.url||'')}"></label><label class="f">المفتاح العام (anon key)<input name="key" dir="ltr" value="${esc(sy.key||'')}"></label>
+  <form id="syf" class="form"><div class="uhint">رابط قاعدة البيانات جاهز. اكتب بس إيميل حساب الصيدلية وكلمة السر واضغط «ربط».</div><details class="more"><summary>رابط قاعدة البيانات والمفتاح</summary><label class="f">رابط المشروع<input name="url" dir="ltr" placeholder="https://xxxx.supabase.co" value="${esc(sy.url||SB_DEFAULT.url)}"></label><label class="f">المفتاح العام (anon key)<input name="key" dir="ltr" value="${esc(sy.key||SB_DEFAULT.key)}"></label></details>
   <div class="row2"><label class="f">إيميل حساب الصيدلية<input name="email" type="email" dir="ltr" value="${esc(sy.email||'')}"></label><label class="f">كلمة السر<input name="pw" type="password" autocomplete="off"></label></div>
   <div class="row2"><button class="btn navy">ربط</button>${syncReady()?'<button type="button" class="btn" id="syncNow">زامن هلأ</button>':''}</div></form>
   <div class="uhint">كلمة السر ما بتنحفظ على الجهاز، بنحتاجها مرة وحدة بس عشان نربط.</div></div>
@@ -192,7 +192,7 @@ VIEW.settings={html(){
       CUR.user=get(me)||all('user').find(u=>u.role==='admin')||all('user')[0]||null;renderNav();
      }else for(const id of DB.recs.keys())dirty.add(id); // بيانات حقيقية على هالجهاز: بتنبعت كلها
     }
-    await saveNow();startSync();toast('انربط البرنامج');render()}catch(err){toast(err.message||'ما زبط الربط',true)}};
+    await saveNow();startSync();toast('انربط البرنامج');render()}catch(err){toast(err instanceof TypeError?'ما قدرنا نوصل لقاعدة البيانات، تأكد إن النت شغّال وجرب مرة ثانية':(err.message||'ما زبط الربط'),true)}};
   m.querySelector('#syncNow')?.addEventListener('click',()=>syncNow().then(render));
   m.querySelector('#bk').onclick=()=>{DB.meta.lastBackup=Date.now();saveNow();const data=JSON.stringify({app:'sallaq-pos',v:3,at:Date.now(),meta:DB.meta,recs:[...DB.recs.values()]});download('نسخة-صيدلية-السلاق-'+isoDay(Date.now())+'.json',data,'application/json')};
   m.querySelector('#rs').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const j=JSON.parse(await file.text());if(j.app!=='sallaq-pos'||!Array.isArray(j.recs))throw 0;

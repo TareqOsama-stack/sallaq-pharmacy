@@ -1,0 +1,14 @@
+{
+  "name": "sallaq-pharmacy",
+  "private": true,
+  "version": "1.0.0",
+  "description": "موقع صيدلية السلاق — الرمال، غزة",
+  "scripts": {
+    "build": "esbuild src/scene.js --bundle --minify --format=esm --target=es2020 --outfile=assets/js/scene.js",
+    "dev": "npx serve ."
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "^0.187.0"
+  }
+}

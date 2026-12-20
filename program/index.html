@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>برنامج صيدلية السلاق</title>
+<meta name="claude:search" content="برنامج إدارة صيدلية كامل بالعربي: كاشير بالباركود والبيع بالعلبة أو الشريط أو الحبة، مخزون بالدفعات وتواريخ الصلاحية، مشتريات وموردين وكشوف حساب، زبائن وديون، مصاريف، إغلاق صندوق يومي، تقارير ومقارنات لليوم والأسبوع والشهر، مستخدمين بصلاحيات، ونسخ احتياطي وربط بين الأجهزة. واجهة من اليمين لليسار بالأزرق الداكن والبرتقالي، ببيانات تجريبية. نظام نقاط بيع ومحاسبة للصيدليات.">
+<meta name="theme-color" content="#0C406A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="mob-nav" id="mobnav"></div>
+<div class="app">
+<aside>
+  <div class="brand"><div class="mark"><img src="img/logo-white.svg" alt="شعار صيدلية السلاق"></div><div><b id="brandName">صيدلية السلاق</b><small>نظام الإدارة</small></div></div>
+  <nav id="nav"></nav>
+  <div class="side-foot"><button id="who" title="تبديل المستخدم"></button><div id="syncPill"></div></div>
+</aside>
+<main id="main"><p class="empty">جاري التحميل…</p></main>
+</div>
+<dialog id="dlg"><div class="dh"><h2 id="dlgT"></h2><button id="dlgX" aria-label="إغلاق">×</button></div><div class="db" id="dlgB"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<div id="printArea"></div>
+<script src="js/logo.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/scan.js"></script>
+<script src="js/invoice.js"></script>
+<script src="js/views-sales.js"></script>
+<script src="js/views-stock.js"></script>
+<script src="js/views-more.js"></script>
+<script>boot()</script>
+</body>
+</html>

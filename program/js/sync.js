@@ -2,6 +2,8 @@
    كل جهاز بيشتغل على نسخته المحلية حتى لو النت مقطوع، ولما يرجع النت بيبعت اللي تغيّر وبيسحب اللي تغيّر من الأجهزة الثانية. */
 'use strict';
 const SYNC={state:'off',last:null,err:'',busy:false,timer:null};
+// قاعدة بيانات الصيدلية على سوبابيس. هذا المفتاح العام (publishable) آمن ينحط هون: ما بيقدر يقرأ ولا يكتب إشي بدون تسجيل دخول بحساب الصيدلية
+const SB_DEFAULT={url:'https://rsitpdntuuclvuoxipaf.supabase.co',key:'sb_publishable_qPSuuzn5KG_mVHoF-Aksfg_cppEMOZU'};
 // إعدادات الربط بتضل على هالجهاز بس (ما بتتزامن)، عشان كل جهاز إله دخوله الخاص
 function syncCfg(){const m=DB.meta.sync;if(m)return m;const old=settings().sync;if(old&&old.url){DB.meta.sync={...old};const s={...settings()};delete s.sync;put(s,true);saveNow();return DB.meta.sync}return {}}
 function syncReady(){const c=syncCfg();return !!(c.url&&c.key&&c.refresh)}

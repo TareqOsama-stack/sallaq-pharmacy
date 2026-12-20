@@ -16,6 +16,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   let fails = 0; const ok = (c, m, x) => { console.log((c ? 'OK   ' : 'FAIL ') + m + (x !== undefined ? '  -> ' + JSON.stringify(x) : '')); if (!c) fails++; };
 
   const base = await ev(`({online:navigator.onLine,nav:document.querySelectorAll('#mobnav button,#nav button').length,user:CUR.user&&CUR.user.name,products:products().length,font:document.fonts.check('16px Cairo'),secure:isSecureContext,android:IN_ANDROID})`);
+  const net = await ev(`fetch('https://www.google.com/generate_204',{mode:'no-cors',cache:'no-store'}).then(()=>'reachable',()=>'blocked')`);
+  ok(net === 'blocked', 'the phone really has no internet', net);
   ok(base.nav > 0 && base.products > 0, 'opens with no internet', base);
   ok(base.font, 'Cairo font loaded from inside the app');
   ok(base.secure && base.android, 'secure page with the Android bridge', base);

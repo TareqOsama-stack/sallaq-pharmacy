@@ -17,6 +17,8 @@ android {
     buildTypes {
         release {
             minifyEnabled false
+            // بيتوقّع بنفس مفتاح البناء المحفوظ على جيت هب، عشان التحديث ينزل فوق القديم وتضل البيانات
+            signingConfig signingConfigs.debug
         }
     }
 

@@ -56,6 +56,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Keep the same signing key between builds
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: sallaq-android-signing-key-v1
       - name: Copy program files into the app
         run: |
           rm -rf packaging/android/app/src/main/assets/program
@@ -72,7 +77,7 @@ jobs:
         with:
           name: android
           path: |
-            packaging/android/app/build/outputs/apk/release/app-release-unsigned.apk
+            packaging/android/app/build/outputs/apk/release/app-release.apk
             packaging/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
@@ -104,3 +109,25 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           disable-animations: true
           script: bash packaging/android/test/run.sh
+
+  release:
+    needs: [windows, android-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Publish download links
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dl
+          cp out/windows/Sallaq-Pharmacy-Setup.exe dl/
+          cp out/android/release/app-release.apk dl/Sallaq-Pharmacy.apk
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" dl/Sallaq-Pharmacy-Setup.exe dl/Sallaq-Pharmacy.apk \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest \
+            --title "برنامج صيدلية السلاق $TAG" \
+            --notes "ويندوز: Sallaq-Pharmacy-Setup.exe — أندرويد: Sallaq-Pharmacy.apk"

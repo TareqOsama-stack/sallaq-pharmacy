@@ -55,6 +55,7 @@ function invoiceDoc(s,isRet){const S=settings();const p=S.paper||'a5';
  .inv,.inv.small{width:100%!important;padding:0!important;box-shadow:none}
  .inv tr{break-inside:avoid}</style></head><body>${invoiceHtml(s,isRet)}</body></html>`}
 function printInvoice(s,isRet){
+ if(IN_ANDROID){printHtml(`<style>${INV_CSS}</style>`+invoiceHtml(s,isRet),(isRet?'مرتجع ':'فاتورة ')+s.no);return}
  document.getElementById('prFrame')?.remove();
  const f=document.createElement('iframe');f.id='prFrame';f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:1px;border:0;opacity:0';document.body.appendChild(f);
  const d=f.contentDocument;d.open();d.write(invoiceDoc(s,isRet));d.close();
@@ -80,7 +81,7 @@ async function invoiceCanvas(s,isRet){
  const k=2,c=document.createElement('canvas');c.width=w*k;c.height=h*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.scale(k,k);g.drawImage(img,0,0);
  return {c,w,h};
 }
-function saveBlob(name,blob){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}catch(e){return false}}
+function saveBlob(name,blob){if(nativeSave(name,blob))return true;try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}catch(e){return false}}
 const invName=(s,isRet)=>(isRet?'مرتجع':'فاتورة')+'-'+s.no+'-'+isoDay(s.t);
 async function saveInvoiceImage(s,isRet){
  try{const {c}=await invoiceCanvas(s,isRet);const url=c.toDataURL('image/png');

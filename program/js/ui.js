@@ -36,7 +36,12 @@ function confirmDlg(text,ok='تمام',danger){return new Promise(res=>{let d=do
  d.querySelector('#cfY').onclick=()=>done(true);d.querySelector('#cfN').onclick=()=>done(false);d.onclose=()=>res(false);
  try{d.showModal()}catch(e){d.setAttribute('open','')}setTimeout(()=>d.querySelector('#cfY').focus(),0)})}
 // تنزيل ملف، ولو المتصفح منعه بنعرض النص للنسخ
+// داخل تطبيق أندرويد: الحفظ والطباعة بيمروا من التطبيق نفسه
+const IN_ANDROID=!!window.AndroidBridge,IN_DESKTOP=/SallaqDesktop/.test(navigator.userAgent);
+function nativeSave(name,blob){if(!IN_ANDROID)return false;const r=new FileReader();r.onload=()=>{try{AndroidBridge.saveFile(String(r.result).split(',')[1],name,blob.type||'application/octet-stream')}catch(e){toast('ما زبط الحفظ',true)}};r.readAsDataURL(blob);return true}
+function nativePrint(title){if(!IN_ANDROID)return false;setTimeout(()=>{try{AndroidBridge.print(title||document.title)}catch(e){toast('ما زبطت الطباعة',true)}},250);return true}
 function download(name,text,type='text/csv'){
+ if(nativeSave(name,new Blob(['\ufeff'+text],{type:type+';charset=utf-8'})))return;
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
  const b=openDlg('الملف جاهز',`<p class="sub" style="margin:0">إذا ما نزل الملف تلقائياً، انسخ المحتوى من هون.</p><textarea readonly style="width:100%;height:200px;direction:ltr">${esc(text)}</textarea><button class="btn main" id="cpy">نسخ</button>`);
  b.querySelector('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('انسخ')}catch(e){b.querySelector('textarea').select();toast('ظلّل النص وانسخه')}};
@@ -51,7 +56,7 @@ function receiptHtml(s,isRet){const S=settings();
  <div class="l"><b>${isRet?'المبلغ المرجّع':'الإجمالي'}</b><b>${money(s.total)}</b></div>
  ${isRet?`<div class="l"><span>طريقة الإرجاع</span><span>${PAY[s.method]||''}</span></div>`:`<div class="l"><span>الدفع</span><span>${PAY[s.pay]}</span></div>${s.pay==='cash'&&s.given?`<div class="l"><span>المدفوع</span><span>${money(s.given)}</span></div><div class="l"><span>الباقي</span><span>${money(Math.max(0,s.given-s.total))}</span></div>`:''}${s.customer?`<div class="l"><span>الزبون</span><span>${esc(get(s.customer)?.name)}</span></div>`:''}`}
  <hr><div class="rc-f">${esc(S.footer)}</div></div>`}
-function printHtml(html){const a=document.getElementById('printArea');a.innerHTML=html;try{window.print()}catch(e){toast('الطباعة مش متاحة هون، بتشتغل بالبرنامج على الجهاز',true)}}
+function printHtml(html,title){const a=document.getElementById('printArea');a.innerHTML=html;if(nativePrint(title))return;try{window.print()}catch(e){toast('الطباعة مش متاحة هون، بتشتغل بالبرنامج على الجهاز',true)}}
 
 // ---------- التنقل ----------
 function renderNav(){
@@ -126,5 +131,5 @@ async function boot(){
  if(S.loginRequired||!u){CUR.user=null;renderNav();document.getElementById('main').innerHTML='<div class="empty">اختار المستخدم عشان تبدأ<br><button class="btn navy" data-go="pos" style="margin-top:12px">اختار المستخدم</button></div>';switchUser(true)}
  else{CUR.user=u;go(st.view)}
  startSync();
- try{if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+ try{if(!IN_ANDROID&&!IN_DESKTOP&&'serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }

@@ -1,2 +1,12 @@
 node_modules/
 .DS_Store
+packaging/desktop/node_modules/
+packaging/desktop/dist/
+packaging/desktop/app/
+packaging/android/.gradle/
+packaging/android/app/build/
+packaging/android/build/
+packaging/android/app/src/main/assets/
+packaging/android/test/node_modules/
+*.keystore
+*.jks

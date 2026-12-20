@@ -1,0 +1,106 @@
+# بناء برنامج صيدلية السلاق لويندوز وأندرويد من نفس ملفات مجلد program
+name: apps
+
+on:
+  push:
+    branches: [main]
+    paths: ['program/**', 'packaging/**', '.github/workflows/apps.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Copy program files into the app
+        shell: bash
+        run: |
+          rm -rf packaging/desktop/app
+          cp -r program packaging/desktop/app
+          rm -rf packaging/desktop/app/sql packaging/desktop/app/README.md
+      - name: Build installer
+        working-directory: packaging/desktop
+        shell: bash
+        run: |
+          npm install --no-audit --no-fund
+          npm pkg set version="1.0.${{ github.run_number }}"
+          npx electron-builder --win nsis --x64 --publish never
+      - name: Smoke test (offline launch)
+        working-directory: packaging/desktop
+        shell: bash
+        env:
+          SALLAQ_SMOKE: '1'
+        run: |
+          ./dist/win-unpacked/"Sallaq Pharmacy.exe" 2>&1 | tee smoke.log
+          grep -q "SMOKE OK" smoke.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: packaging/desktop/dist/Sallaq-Pharmacy-Setup.exe
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Copy program files into the app
+        run: |
+          rm -rf packaging/android/app/src/main/assets/program
+          mkdir -p packaging/android/app/src/main/assets
+          cp -r program packaging/android/app/src/main/assets/program
+          rm -rf packaging/android/app/src/main/assets/program/sql packaging/android/app/src/main/assets/program/README.md
+      - name: Build APKs
+        working-directory: packaging/android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: gradle --no-daemon assembleDebug assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: |
+            packaging/android/app/build/outputs/apk/release/app-release-unsigned.apk
+            packaging/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  android-test:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-audit --no-fund ws@8
+        working-directory: packaging/android/test
+      - name: Run on emulator (offline, camera)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          disable-animations: true
+          script: bash packaging/android/test/run.sh

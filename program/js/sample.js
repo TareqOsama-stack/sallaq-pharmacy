@@ -7,7 +7,7 @@ function buildSample(){
  put({...settings(),phone:'+972 56 724 0653',sample:true},true);
  const users=[
   put({kind:'user',name:'طارق',role:'admin',pin:''},true),
-  put({kind:'user',name:'د. أسامة',role:'admin',pin:''},true),
+  put({kind:'user',name:'كاشير المسا',role:'cashier',pin:''},true),
   put({kind:'user',name:'موظف الكاشير',role:'cashier',pin:''},true)
  ];
  const SUP=[

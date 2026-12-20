@@ -233,4 +233,5 @@ function cashOfDay(t0){
 
 // ---------- المستخدم الحالي ----------
 const CUR={user:null};
-const can=what=>{const role=CUR.user?.role||'admin';return CAN[role].includes(what)};
+// بدون مستخدم مسجّل ما في أي صلاحية
+const can=what=>{const role=CUR.user?.role;return !!(role&&CAN[role]&&CAN[role].includes(what))};

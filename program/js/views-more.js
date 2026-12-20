@@ -160,7 +160,7 @@ VIEW.settings={html(){
   <button class="btn main">حفظ</button></form></div>
  <div class="card"><div class="hd"><h2>المستخدمين والصلاحيات</h2><button class="btn sm" id="addU">+ مستخدم</button></div>
   <div class="list">${us.map(u=>`<div class="li"><span class="av">${esc(u.name[0]||'؟')}</span><span class="n">${esc(u.name)}<small>${ROLES[u.role]}${u.pin?' • برقم سري':''}</small></span><button class="btn sm" data-eu="${u.id}">تعديل</button></div>`).join('')}</div>
-  <div class="uhint"><b>المدير:</b> كل شي. <b>الصيدلي:</b> كل شي إلا الإعدادات. <b>الكاشير:</b> البيع والمرتجعات والزبائن وإغلاق الصندوق، وما بيشوف أسعار الشراء والأرباح.</div></div></div>
+  <div class="uhint"><b>المدير واحد بس</b> وإله رقم سري: بيضيف الأصناف والمخزون والأسعار والمشتريات وبيشوف التقارير. <b>الكاشير:</b> بيبيع وبيرجّع وبيسجّل دفعات الزبائن وبيسكّر الصندوق، وما بيقدر يضيف أو يعدّل أصناف أو مخزون أو أسعار أو مشتريات، ولا بيشوف أسعار الشراء والأرباح.</div></div></div>
  <div class="grid two"><div class="card"><h2>الربط بين الأجهزة والموقع</h2>
   <p class="sub">لما تربط البرنامج بقاعدة بيانات سوبابيس، كل الأجهزة بتشوف نفس الأصناف والمبيعات، والموقع بياخد الأصناف والأسعار منها. كل جهاز بيضل شغّال لو قطع النت وبيزامن لما يرجع.</p>
   <div id="syncPill2" class="pill">${SYNC.state==='ok'?'متصل ومتزامن':syncReady()?'مربوط':'مش مربوط لسا'}${SYNC.err?' • '+esc(SYNC.err):''}</div>
@@ -202,12 +202,17 @@ VIEW.settings={html(){
 };
 function userDlg(u){const isNew=!u;u=u||{name:'',role:'cashier',pin:''};
  const b=openDlg(isNew?'مستخدم جديد':'تعديل '+u.name,`<form id="uf" class="form"><label class="f">الاسم<input name="name" required value="${esc(u.name)}" autofocus></label>
- <label class="f">الدور<select name="role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></label>
+ <label class="f">الدور<select name="role">${Object.entries(ROLES).filter(([k])=>k==='cashier'||k===u.role||(k==='admin'&&!all('user').some(x=>x.role==='admin'&&x.id!==u.id))).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></label>
  <label class="f">رقم سري ${u.pin?'(فاضي يعني ما بيتغير)':'(اختياري)'}<input name="pin" type="password" inputmode="numeric" autocomplete="new-password"></label>
  ${u.pin?'<label class="ck"><input type="checkbox" name="nopin"> شيل الرقم السري</label>':''}
  <div class="row2"><button class="btn main">حفظ</button>${!isNew&&u.id!==CUR.user?.id?'<button type="button" class="btn danger" id="delU">حذف</button>':''}</div></form>`);
  b.querySelector('#uf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
   if(!isNew&&u.role==='admin'&&f.get('role')!=='admin'&&all('user').filter(x=>x.role==='admin').length<2){toast('لازم يضل مدير واحد على الأقل',true);return}
-  const pin=f.get('pin');put({...(isNew?{kind:'user'}:u),name:f.get('name').trim(),role:f.get('role'),pin:f.get('nopin')?'':pin?hashPin(pin):u.pin});closeDlg();renderNav();render();toast('انحفظ المستخدم')};
+  const role=f.get('role'),pin=f.get('pin'),others=all('user').filter(x=>x.id!==u.id);
+  if(role==='admin'&&others.some(x=>x.role==='admin')){toast('في مدير واحد بس، وهو موجود',true);return}
+  const adm=role==='admin'?null:others.find(x=>x.role==='admin');
+  if(adm&&!adm.pin){toast('حط رقم سري للمدير أول، عشان ما حدا غيره يقدر يدخل كمدير',true);return}
+  if(role==='admin'&&(f.get('nopin')||(!pin&&!u.pin))&&others.length){toast('المدير لازم يكون إله رقم سري، لأنه في مستخدمين ثانيين',true);return}
+  put({...(isNew?{kind:'user'}:u),name:f.get('name').trim(),role,pin:f.get('nopin')?'':pin?hashPin(pin):u.pin});closeDlg();renderNav();render();toast('انحفظ المستخدم')};
  b.querySelector('#delU')?.addEventListener('click',async()=>{if(u.role==='admin'&&all('user').filter(x=>x.role==='admin').length<2){toast('لازم يضل مدير واحد على الأقل',true);return}if(await confirmDlg('نحذف '+esc(u.name)+'؟ فواتيره القديمة بتضل.','حذف',true)){remove(u.id);closeDlg();render()}});
 }

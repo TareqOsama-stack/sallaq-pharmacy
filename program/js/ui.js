@@ -63,7 +63,7 @@ function renderNav(){
 }
 function alerts(){const ps=products();const S=settings();
  const low=ps.filter(p=>stockOf(p.id)<=p.min);const exp=ps.filter(p=>{const e=nearExp(p.id);return e&&daysTo(e)<=(S.expDays||90)});return {low,exp,n:low.length+exp.length}}
-function go(v){if(!can(v))v=can('home')?'home':'pos';st.view=v;try{history.replaceState(null,'','#'+v)}catch(e){}renderNav();render();try{scrollTo(0,0)}catch(e){}}
+function go(v){if(!CUR.user){switchUser(true);return}if(!can(v))v=can('home')?'home':'pos';st.view=v;try{history.replaceState(null,'','#'+v)}catch(e){}renderNav();render();try{scrollTo(0,0)}catch(e){}}
 function render(){
  const m=document.getElementById('main');const V=VIEW[st.view];if(!V)return;
  const ae=document.activeElement;const fid=m.contains(ae)?ae.id:null;let pos=null;try{pos=ae.selectionStart}catch(e){}
@@ -122,8 +122,9 @@ async function boot(){
  if(!us.length){u=put({kind:'user',name:'المدير',role:'admin',pin:''})}
  if(!u&&!S.loginRequired){const a=all('user').find(x=>x.role==='admin'&&!x.pin);if(a)u=a}
  const h=location.hash.slice(1);if(VIEW[h])st.view=h;
- if(S.loginRequired||!u){CUR.user=null;renderNav();document.getElementById('main').innerHTML='<div class="empty">اختار المستخدم عشان تبدأ</div>';switchUser(true)}
+ if(u&&u.pin)u=null;
+ if(S.loginRequired||!u){CUR.user=null;renderNav();document.getElementById('main').innerHTML='<div class="empty">اختار المستخدم عشان تبدأ<br><button class="btn navy" data-go="pos" style="margin-top:12px">اختار المستخدم</button></div>';switchUser(true)}
  else{CUR.user=u;go(st.view)}
  startSync();
- try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+ try{if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }

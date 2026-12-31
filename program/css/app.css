@@ -137,7 +137,7 @@ main.posmode .pos{flex:1;min-height:0;align-items:stretch}
 .chg-box{background:var(--card2);border-radius:10px;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:13px;color:var(--mute);gap:6px}
 .chg-box b{font-size:17px;color:var(--ink)}
 .cart .inl select{flex:1;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:15px;color:var(--ink)}
-.ci{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ci{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .ci small{color:var(--mute);font-size:13px;display:block}
 .ci select{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--card2);font-size:13px;padding:0 6px;margin-top:4px}
 .qty{display:flex;align-items:center;gap:4px}
@@ -274,3 +274,12 @@ dialog.scn{width:min(520px,96vw)}
 .solo #who{min-height:44px;padding:4px 10px}.solo #who small{display:none}.solo .av{width:30px;height:30px}
 .solo main{max-width:none}.solo main.posmode{height:auto;flex:1;min-height:0}.solo header.top{margin:0}.solo header.top .acts:not(:empty){margin-bottom:10px}
 @media(max-width:760px){.solo .app{height:auto;min-height:100dvh}.solo main.posmode{overflow:visible}.solo #syncPill{display:none}}
+/* صور الأصناف */
+.nm{display:flex;align-items:center;gap:10px}.nm>div,.nm>b{flex:1}
+.pic{width:52px;height:52px;flex:none;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;overflow:hidden;color:var(--navy)}
+.pic img{width:100%;height:100%;object-fit:contain;display:block}
+.pic svg{width:55%;height:55%;opacity:.55}.pic svg>:nth-child(n+2){stroke:var(--or)}
+.pic.sm{width:42px;height:42px}.pic.lg{width:84px;height:84px}.pic.xl{width:120px;height:120px}
+.picbtn{border:0;background:none;padding:0;border-radius:10px;flex:none}.picbtn:hover .pic{border-color:var(--or)}
+.picctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.pic-b{display:flex;flex-direction:column;gap:6px;align-items:stretch}.pic-b svg{width:20px;height:20px}
+.cam.sq{aspect-ratio:1;max-height:56vh;margin-inline:auto;width:100%}.cam.sq img{width:100%;height:100%;object-fit:contain;background:#fff}.cam [hidden],#shR[hidden],#shGo[hidden]{display:none}

@@ -68,7 +68,7 @@ const CAN={
 // ---------- قاعدة البيانات المحلية ----------
 // كل سجل: {id, kind, up (وقت آخر تعديل), del?}. المخزون محسوب من الحركات، فما في تعارض بين الأجهزة.
 const DB={recs:new Map(),meta:{}};
-const KINDS=['settings','user','product','batch','mv','sale','ret','purchase','spay','supplier','customer','cpay','expense','close'];
+const KINDS=['settings','user','product','batch','mv','sale','ret','purchase','spay','supplier','customer','cpay','expense','close','img'];
 const IDX={};// kind -> Map(id -> rec)
 KINDS.forEach(k=>IDX[k]=new Map());
 const all=k=>[...IDX[k].values()].filter(r=>!r.del);

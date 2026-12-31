@@ -117,7 +117,9 @@ public class MainActivity extends Activity {
                 fileCallback = cb;
                 try {
                     Intent i = params.createIntent();
-                    i.setType("*/*");
+                    String[] types = params.getAcceptTypes();
+                    boolean image = types != null && types.length > 0 && types[0] != null && types[0].startsWith("image/");
+                    i.setType(image ? "image/*" : "*/*");
                     startActivityForResult(i, REQ_FILE);
                 } catch (Exception e) {
                     fileCallback = null;

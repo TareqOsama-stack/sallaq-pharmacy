@@ -106,6 +106,11 @@ const batchesOf=pid=>all('batch').filter(b=>b.pid===pid).sort((a,b)=>a.exp-b.exp
 const liveBatches=pid=>batchesOf(pid).filter(b=>batchQty(b.id)>0);
 const nearExp=pid=>{const b=liveBatches(pid)[0];return b?b.exp:null};
 const daysTo=t=>Math.round((t-today0())/864e5);
+// الدفعة المنتهية ما بتنباع. اللي بدون تاريخ انتهاء بتنباع عادي
+const isExpired=b=>!!b.exp&&daysTo(b.exp)<=0;
+// الكمية المسموح بيعها: كل الدفعات ما عدا المنتهي (والسالب القديم بينخصم)
+const sellable=pid=>Math.max(0,batchesOf(pid).reduce((a,b)=>{const q=batchQty(b.id);return a+(isExpired(b)?Math.min(0,q):q)},0));
+const onlyExpired=pid=>sellable(pid)<=0&&stockOf(pid)>0&&liveBatches(pid).some(isExpired);
 const products=()=>all('product').filter(p=>p.active!==false);
 const sellUnits=p=>p.units.filter(u=>u.sell);
 const cpb=p=>(+p.cost||0)/p.units[0].q;// تكلفة أصغر وحدة
@@ -147,12 +152,12 @@ function addBatch(pid,{no,exp,qty,cost,why='open',ref=null,t=Date.now()}){
 }
 // الأصناف اللي كميتها بالمخزون أقل من المطلوب بهالفاتورة (بتجمع كل السطور لنفس الصنف)
 function shortages(lines){const need={};for(const l of lines)need[l.pid]=(need[l.pid]||0)+l.uq*l.qty;
- return Object.entries(need).map(([pid,n])=>({p:get(pid),pid,need:n,have:Math.max(0,stockOf(pid))})).filter(x=>x.need>x.have)}
+ return Object.entries(need).map(([pid,n])=>({p:get(pid),pid,need:n,have:sellable(pid)})).filter(x=>x.need>x.have)}
 // سحب كمية من الدفعات: الأقرب انتهاءً أول. ما بينسحب أكثر من الموجود أبداً، فالمخزون ما بيصير سالب
 function takeStock(pid,base,why,ref,t=Date.now()){
- if(base>stockOf(pid))throw new Error('الكمية بالمخزون ما بتكفي');
+ if(base>sellable(pid))throw new Error('الكمية بالمخزون ما بتكفي');
  const used=[];let need=base;
- for(const b of liveBatches(pid)){if(!need)break;const k=Math.min(batchQty(b.id),need);if(k>0){put({kind:'mv',pid,bid:b.id,qty:-k,why,ref,t,user:CUR.user?.id||null},true);used.push([b.id,k]);need-=k}}
+ for(const b of liveBatches(pid)){if(!need)break;if(isExpired(b))continue;const k=Math.min(batchQty(b.id),need);if(k>0){put({kind:'mv',pid,bid:b.id,qty:-k,why,ref,t,user:CUR.user?.id||null},true);used.push([b.id,k]);need-=k}}
  return used;
 }
 // أصناف فيها دفعة بالسالب (من بيع قديم، أو جهازين باعوا آخر حبة وهم بدون نت): لازم تنجرد

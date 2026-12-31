@@ -21,7 +21,7 @@ let win = null;
 function createWindow() {
   win = new BrowserWindow({
     width: 1366, height: 860, show: false, title: 'صيدلية السلاق',
-    backgroundColor: '#F4F6F9', icon: path.join(__dirname, 'icon.png'),
+    backgroundColor: '#ffffff', icon: path.join(__dirname, 'icon.png'),
     webPreferences: { contextIsolation: true, sandbox: true, spellcheck: false }
   });
   win.once('ready-to-show', () => { if (!SMOKE) { win.maximize(); win.show(); } });

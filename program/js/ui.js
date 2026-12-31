@@ -4,13 +4,13 @@ const ICONS={cam:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2
  home:'<path d="M3 12l9-8 9 8M5 10v10h14V10"/>',
  pos:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/>',
  ret:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>',
- box:'<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/>',
+ box:'<path d="M3 8v8l9 5 9-5V8"/><path d="M21 8l-9-5-9 5 9 5 9-5z"/>',
  cart:'<path d="M3 3h2l2 12h12l2-8H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/>',
  truck:'<path d="M1 5h13v11H1zM14 9h5l3 3v4h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5"/><path d="M16 4.5a3.5 3.5 0 010 7M19 15c1.6.8 2.6 2.4 3 5"/>',
  wallet:'<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 13h2M2 10h20M6 6l10-3 1 3"/>',
  cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
- chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ chart:'<path d="M22 20H2M4 20V10M16 20v-7"/><path d="M10 20V4"/>',
  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
 };
 const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
@@ -21,6 +21,7 @@ const GROUPS=[[['home','ملخص اليوم'],['reports','التقارير']],[[
 const groupOf=v=>GROUPS.find(g=>g.some(([k])=>k===v));
 function subTabs(v){const g=groupOf(v);if(!g||v==='pos')return '';const ok=g.filter(([k])=>can(k));if(ok.length<2)return '';return `<div class="seg subtabs">${ok.map(([k,l])=>`<button data-go="${k}" class="${k===v?'on':''}">${l}</button>`).join('')}</div>`}
 const VIEW={};
+const ICO_USER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/><circle cx="12" cy="8" r="4"/></svg>';
 const st={view:'home',cart:[],held:[],q:'',cat:-1,discount:'',paid:'',pay:'cash',app:'jawwal',ref:'',customer:'',sq:'',sf:'all',range:14,rFrom:'',rTo:'',rTab:'sum',retQ:'',custQ:''};
 
 function toast(m,bad){const t=document.getElementById('toast');t.textContent=m;t.className='toast show'+(bad?' bad':'');clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='toast',2200)}
@@ -63,7 +64,10 @@ function renderNav(){
  const SOLO={home:'الرئيسية',reports:'التقارير',pos:'الكاشير',returns:'الفواتير والمرتجعات',purchases:'المشتريات',sup:'الموردين',settings:'الإعدادات',close:'إغلاق الصندوق',expenses:'المصاريف'};
  const items=NAV.map(n=>{const g=groupOf(n[0]);if(!g)return n;const ok=g.filter(([k])=>can(k));if(ok.length===g.length)return n;if(ok.length>1)return [ok[0][0],n[1],n[2]];return ok.length?[ok[0][0],SOLO[ok[0][0]],n[2]]:n}).filter(([k])=>can(k));const isOn=k=>st.view===k||(groupOf(k)||[]).some(([x])=>x===st.view);
  document.getElementById('nav').innerHTML=items.map(([k,l,i])=>`<button data-go="${k}" class="${isOn(k)?'on':''}">${ico(i)}<span>${l}</span>${k==='stock'&&alerts().n?`<em>${num(alerts().n)}</em>`:''}</button>`).join('');
- document.getElementById('mobnav').innerHTML=items.map(([k,l])=>`<button data-go="${k}" class="${isOn(k)?'on':''}">${l}</button>`).join('');
+ // الكاشير عنده شاشة وحدة: بدون قائمة، بس شريط صغير فوق
+ document.body.classList.toggle('solo',!!CUR.user&&items.length<2);
+ document.getElementById('mobnav').innerHTML=items.map(([k,l])=>`<button data-go="${k}" class="${isOn(k)?'on':''}">${l}</button>`).join('')+(CUR.user?`<button id="mobWho" aria-label="تبديل المستخدم">${ICO_USER} ${esc(CUR.user.name)}</button>`:'');
+ document.getElementById('mobWho')?.addEventListener('click',()=>switchUser(false));
  const u=CUR.user;document.getElementById('who').innerHTML=u?`<span class="av">${esc(u.name[0]||'؟')}</span><span>${esc(u.name)}<small>${ROLES[u.role]}</small></span>`:'';
 }
 function alerts(){const ps=products();const S=settings();
@@ -92,7 +96,13 @@ function switchUser(force){
   const ok=()=>{if(hashPin(b2.querySelector('#pin').value)===u.pin)login(u);else toast('الرقم السري غلط',true)};
   b2.querySelector('#pinOk').onclick=ok;b2.querySelector('#pin').onkeydown=e=>{if(e.key==='Enter')ok()}});
 }
-function login(u){CUR.user=u;try{localStorage.setItem('sallaq-user',u.id)}catch(e){}closeDlg();renderNav();go(can(st.view)?st.view:(can('home')?'home':'pos'))}
+// المستخدم بينحفظ على الجهاز، وبيضل داخل لحد ما حدا يبدّله من زر المستخدم
+function rememberUser(u){CUR.user=u;DB.meta.user=u?.id||null;try{if(u)localStorage.setItem('sallaq-user',u.id);else localStorage.removeItem('sallaq-user')}catch(e){}saveNow()}
+function savedUser(){let id=null;try{id=localStorage.getItem('sallaq-user')}catch(e){}const ok=x=>{const r=x&&get(x);return r&&r.kind==='user'?r:null};return ok(id)||ok(DB.meta.user)}
+// لو المدير عدّل المستخدم أو حذفه من جهاز ثاني
+function refreshUser(){if(!CUR.user)return;const u=get(CUR.user.id);if(!u){rememberUser(null);askUser();return}CUR.user=u;if(!can(st.view))st.view=can('home')?'home':'pos';renderNav()}
+function askUser(){renderNav();document.getElementById('main').innerHTML='<div class="empty">اختار المستخدم مرة وحدة، والبرنامج بيتذكّره على هالجهاز<br><button class="btn navy" data-go="pos" style="margin-top:12px">اختار المستخدم</button></div>';switchUser(true)}
+function login(u){rememberUser(u);closeDlg();renderNav();go(can(st.view)?st.view:(can('home')?'home':'pos'))}
 
 // ---------- الأحداث العامة ----------
 // خانات الأرقام بتقبل أرقام بس، والأرقام العربية بتتحول لحالها
@@ -123,13 +133,12 @@ async function boot(){
  document.getElementById('dlgX').onclick=closeDlg;
  document.getElementById('who').onclick=()=>switchUser(false);
  const S=settings();document.getElementById('brandName').textContent=S.name;
- const us=all('user');let u=null;try{u=get(localStorage.getItem('sallaq-user'))}catch(e){}
+ const us=all('user');let u=savedUser();
  if(!us.length){u=put({kind:'user',name:'المدير',role:'admin',pin:''})}
- if(!u&&!S.loginRequired){const a=all('user').find(x=>x.role==='admin'&&!x.pin);if(a)u=a}
+ if(!u){const a=all('user').find(x=>x.role==='admin'&&!x.pin);if(a)u=a}
  const h=location.hash.slice(1);if(VIEW[h])st.view=h;
- if(u&&u.pin)u=null;
- if(S.loginRequired||!u){CUR.user=null;renderNav();document.getElementById('main').innerHTML='<div class="empty">اختار المستخدم عشان تبدأ<br><button class="btn navy" data-go="pos" style="margin-top:12px">اختار المستخدم</button></div>';switchUser(true)}
- else{CUR.user=u;go(st.view)}
+ if(!u)askUser();
+ else{rememberUser(u);go(st.view)}
  startSync();
  try{if(!IN_ANDROID&&!IN_DESKTOP&&'serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }

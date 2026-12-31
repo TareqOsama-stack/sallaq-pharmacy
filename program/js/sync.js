@@ -30,7 +30,12 @@ async function sbToken(){
  DB.meta.sync={...syncCfg(),refresh:j.refresh_token};saveNow();
  return TOKEN.v;
 }
-async function syncNow(){
+// لو في مزامنة شغّالة بنستناها بدل ما نبدأ وحدة ثانية
+function syncNow(){if(!SYNC.p)SYNC.p=syncRun().finally(()=>{SYNC.p=null});return SYNC.p}
+// قبل ما نثبّت البيع بنسحب آخر الكميات من الجهاز الثاني. لو النت بطيء أو مقطوع ما بنوقّف الزبون
+function freshStock(ms=2500){if(!syncReady()||navigator.onLine===false||SYNC.state==='error')return Promise.resolve();
+ return Promise.race([syncNow(),new Promise(r=>setTimeout(r,ms))])}
+async function syncRun(){
  if(!syncReady()||SYNC.busy)return;
  if(typeof navigator!=='undefined'&&navigator.onLine===false){SYNC.state='offline';syncUI();return}
  SYNC.busy=true;SYNC.state='syncing';syncUI();
@@ -54,7 +59,7 @@ async function syncNow(){
   }
   DB.meta.cursor=cursor;
   SYNC.state='ok';SYNC.last=Date.now();SYNC.err='';
-  saveNow();if(changed&&typeof render==='function')render();
+  saveNow();if(changed&&typeof render==='function'){refreshUser();if(CUR.user)render()}
  }catch(e){SYNC.state='error';SYNC.err=e.message}
  SYNC.busy=false;syncUI();
 }

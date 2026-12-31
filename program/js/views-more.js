@@ -153,14 +153,14 @@ VIEW.settings={html(){
   <div class="row2"><label class="f">الهاتف<input name="phone" type="tel" dir="ltr" value="${esc(S.phone)}"></label><label class="f">الدوام<input name="hours" value="${esc(S.hours)}"></label></div>
   <label class="f">آخر سطر بالفاتورة<input name="footer" value="${esc(S.footer)}"></label>
   <div class="row2"><label class="f">حجم ورق الطباعة<select name="paper">${[['a5','A5 (نص ورقة)'],['a4','A4'],['80mm','ورق كاشير ٨٠ ملم']].map(([v,l])=>`<option value="${v}" ${S.paper===v?'selected':''}>${l}</option>`).join('')}</select></label><label class="f">رقم المشتغل المرخص (اختياري)<input name="taxNo" value="${esc(S.taxNo||'')}"></label></div>
-  <h2>أرقام استقبال التحويلات (بتطلع بالفاتورة ورسائل التذكير)</h2>
+  <details class="more"><summary>أرقام التحويل وإعدادات ثانية</summary><h2>أرقام استقبال التحويلات (بتطلع بالفاتورة ورسائل التذكير)</h2>
   <div class="row3">${Object.entries(BANKS).map(([k,v])=>`<label class="f">${v}<input name="pn_${k}" dir="ltr" ${k==='bop'?'':'inputmode="numeric"'} value="${esc((S.payNums||{})[k]||'')}" placeholder="${k==='bop'?'رقم الحساب أو الجوال':'رقم الجوال'}"></label>`).join('')}</div>
   <label class="f">مفتاح الدولة لأرقام الجوال<input name="cc" dir="ltr" value="${esc(S.cc||'970')}" inputmode="numeric"></label>
-  <div class="row2"><label class="f">نبّهني قبل انتهاء الصلاحية بـ (يوم)<input name="expDays" type="text" inputmode="numeric" autocomplete="off" min="7" value="${esc(S.expDays||90)}"></label><label class="ck"><input type="checkbox" name="loginRequired" ${S.loginRequired?'checked':''}> اطلب اختيار المستخدم أول ما يفتح البرنامج</label></div>
+  <div class="row2"><label class="f">نبّهني قبل انتهاء الصلاحية بـ (يوم)<input name="expDays" type="text" inputmode="numeric" autocomplete="off" min="7" value="${esc(S.expDays||90)}"></label></div></details>
   <button class="btn main">حفظ</button></form></div>
  <div class="card"><div class="hd"><h2>المستخدمين والصلاحيات</h2><button class="btn sm" id="addU">+ مستخدم</button></div>
   <div class="list">${us.map(u=>`<div class="li"><span class="av">${esc(u.name[0]||'؟')}</span><span class="n">${esc(u.name)}<small>${ROLES[u.role]}${u.pin?' • برقم سري':''}</small></span><button class="btn sm" data-eu="${u.id}">تعديل</button></div>`).join('')}</div>
-  <div class="uhint"><b>المدير واحد بس</b> وإله رقم سري: بيضيف الأصناف والمخزون والأسعار والمشتريات وبيشوف التقارير. <b>الكاشير:</b> بيبيع وبيرجّع وبيسجّل دفعات الزبائن وبيسكّر الصندوق، وما بيقدر يضيف أو يعدّل أصناف أو مخزون أو أسعار أو مشتريات، ولا بيشوف أسعار الشراء والأرباح.</div></div></div>
+  <div class="uhint"><b>المدير واحد بس</b> وإله رقم سري: بيضيف الأصناف والمخزون والأسعار والمشتريات وبيشوف التقارير. <b>الكاشير:</b> بيفتحله البرنامج على شاشة البيع مباشرة، وما بيشوف تقارير ولا مبيعات اليوم ولا مخزون ولا أسعار شراء. المرتجعات ودفعات الزبائن وإغلاق الصندوق عند المدير.<br>كل جهاز بيتذكّر المستخدم اللي دخل عليه. للتبديل اضغط على اسمك.</div></div></div>
  <div class="grid two"><div class="card"><h2>الربط بين الأجهزة والموقع</h2>
   <p class="sub">لما تربط البرنامج بقاعدة بيانات سوبابيس، كل الأجهزة بتشوف نفس الأصناف والمبيعات، والموقع بياخد الأصناف والأسعار منها. كل جهاز بيضل شغّال لو قطع النت وبيزامن لما يرجع.</p>
   <div id="syncPill2" class="pill">${SYNC.state==='ok'?'متصل ومتزامن':syncReady()?'مربوط':'مش مربوط لسا'}${SYNC.err?' • '+esc(SYNC.err):''}</div>
@@ -172,7 +172,7 @@ VIEW.settings={html(){
   <div class="row2"><button class="btn navy" id="bk">تنزيل نسخة احتياطية</button><label class="btn file">استرجاع من ملف<input type="file" id="rs" accept=".json,application/json" hidden></label></div>
   <div class="sub">آخر نسخة: ${DB.meta.lastBackup?fmtDT(DB.meta.lastBackup):'ما في'} • عدد السجلات ${num(DB.recs.size)}</div></div></div>`},
  after(m){
-  m.querySelector('#sf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const S=settings();put({...S,name:f.get('name'),address:f.get('address'),phone:f.get('phone'),hours:f.get('hours'),footer:f.get('footer'),paper:f.get('paper'),taxNo:f.get('taxNo'),cc:(f.get('cc')||'970').replace(/\D/g,''),payNums:Object.fromEntries(Object.keys(BANKS).map(k=>[k,(f.get('pn_'+k)||'').trim()])),expDays:+f.get('expDays')||90,loginRequired:!!f.get('loginRequired')});document.getElementById('brandName').textContent=f.get('name');toast('انحفظت الإعدادات');render()};
+  m.querySelector('#sf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const S=settings();put({...S,name:f.get('name'),address:f.get('address'),phone:f.get('phone'),hours:f.get('hours'),footer:f.get('footer'),paper:f.get('paper'),taxNo:f.get('taxNo'),cc:(f.get('cc')||'970').replace(/\D/g,''),payNums:Object.fromEntries(Object.keys(BANKS).map(k=>[k,(f.get('pn_'+k)||'').trim()])),expDays:+f.get('expDays')||90});document.getElementById('brandName').textContent=f.get('name');toast('انحفظت الإعدادات');render()};
   m.querySelector('#addU').onclick=()=>userDlg(null);m.querySelectorAll('[data-eu]').forEach(b=>b.onclick=()=>userDlg(get(b.dataset.eu)));
   m.querySelector('#clearSample')?.addEventListener('click',async()=>{if(!(await confirmDlg('بنمسح كل البيانات التجريبية (أصناف، مبيعات، موردين، زبائن) وبيضل اسم الصيدلية والمستخدمين. ما بترجع. أكمل؟','امسح وابدأ نظيف',true)))return;
    if(syncReady()){for(const r of [...DB.recs.values()])if(!r.del&&r.kind!=='settings'&&r.kind!=='user')put({...r,del:true},true);rebuildIndex();const s=settings();s.sample=false;put(s);saveNow()}else{const keep=[settings(),...all('user')];wipe();keep.forEach(r=>put({...r,sample:false},true));const s=settings();s.sample=false;put(s);rebuildIndex();saveNow()}toast('صار البرنامج نظيف، ابدأ بإضافة أصنافك');go('stock')});
@@ -189,7 +189,7 @@ VIEW.settings={html(){
       await syncNow();if(SYNC.state==='error')throw new Error(SYNC.err);
       if(!all('user').length)keepU.forEach(u=>put({...u},true));
       if(!get('settings'))put(keepS,true);
-      CUR.user=get(me)||all('user').find(u=>u.role==='admin')||all('user')[0]||null;renderNav();
+      CUR.user=get(me)||all('user').find(u=>u.role==='admin')||all('user')[0]||null;rememberUser(CUR.user);renderNav();
      }else for(const id of DB.recs.keys())dirty.add(id); // بيانات حقيقية على هالجهاز: بتنبعت كلها
     }
     await saveNow();startSync();toast('انربط البرنامج');render()}catch(err){toast(err instanceof TypeError?'ما قدرنا نوصل لقاعدة البيانات، تأكد إن النت شغّال وجرب مرة ثانية':(err.message||'ما زبط الربط'),true)}};
@@ -197,7 +197,7 @@ VIEW.settings={html(){
   m.querySelector('#bk').onclick=()=>{DB.meta.lastBackup=Date.now();saveNow();const data=JSON.stringify({app:'sallaq-pos',v:3,at:Date.now(),meta:DB.meta,recs:[...DB.recs.values()]});download('نسخة-صيدلية-السلاق-'+isoDay(Date.now())+'.json',data,'application/json')};
   m.querySelector('#rs').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const j=JSON.parse(await file.text());if(j.app!=='sallaq-pos'||!Array.isArray(j.recs))throw 0;
    if(!(await confirmDlg(`الملف فيه ${num(j.recs.length)} سجل من تاريخ ${fmtDT(j.at)}. بنستبدل فيه كل البيانات اللي على هالجهاز. أكمل؟`,'استرجاع',true)))return;
-   wipe();DB.meta=j.meta||{};for(const r of j.recs){DB.recs.set(r.id,r);IDX[r.kind]?.set(r.id,r);dirty.add(r.id)}rebuildIndex();await saveNow();toast('رجعت البيانات');go('home')}catch(err){toast('هالملف مش نسخة احتياطية من البرنامج',true)}};
+   wipe();DB.meta=j.meta||{};for(const r of j.recs){DB.recs.set(r.id,r);IDX[r.kind]?.set(r.id,r);dirty.add(r.id)}rebuildIndex();const me=get(CUR.user?.id)||all('user').find(u=>u.role==='admin');rememberUser(me||null);await saveNow();toast('رجعت البيانات');if(me)go('home');else askUser()}catch(err){toast('هالملف مش نسخة احتياطية من البرنامج',true)}};
  }
 };
 function userDlg(u){const isNew=!u;u=u||{name:'',role:'cashier',pin:''};

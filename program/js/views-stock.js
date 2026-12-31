@@ -8,6 +8,7 @@ function stockRows(){
  const f=st.sf;
  if(f==='low')rows=rows.filter(p=>stockOf(p.id)<=p.min);
  else if(f==='out')rows=rows.filter(p=>stockOf(p.id)<=0);
+ else if(f==='nopic')rows=rows.filter(p=>!imgRec(p.id));
  else if(f==='neg')rows=rows.filter(needCount);
  else if(f==='exp')rows=rows.filter(p=>{const e=nearExp(p.id);return e&&daysTo(e)<=(S.expDays||90)});
  else if(f==='expired')rows=rows.filter(p=>liveBatches(p.id).some(b=>daysTo(b.exp)<=0));
@@ -24,12 +25,12 @@ VIEW.stock={html(){
  <div class="grid mini4"><div class="card"><span>عدد الأصناف</span><b>${num(ps.length)}</b></div>${cst?`<div class="card"><span>قيمة المخزون بسعر الشراء</span><b>${money(val)}</b></div>`:''}<div class="card"><span>قيمته بسعر البيع</span><b>${money(sv)}</b></div><div class="card"><span>نواقص • قرب الانتهاء</span><b><span class="red">${num(low.length)}</span> • <span class="orange">${num(exp.length)}</span></b></div></div>
  ${neg.length?`<div class="card warn-card"><b>${num(neg.length)} ${neg.length>2&&neg.length<11?'أصناف كميتها':'صنف كميته'} بالسالب من بيع سابق.</b> عدّها على الرف وصلّحها من زر «جرد».${st.sf==='neg'?'':'<button class="btn sm" id="showNeg">شوفها</button>'}</div>`:''}
  <div class="toolbar"><input id="sq" placeholder="ابحث بالاسم أو الباركود أو النوع أو الرف…" value="${esc(st.sq)}">${camBtn('sqCam')}<select id="sf">
-  ${[['all','كل الأصناف'],['low','النواقص'],['out','نفد من المخزون'],['neg','لازم تنجرد (كمية غلط)'],['exp','قرب انتهاء الصلاحية'],['expired','فيها دفعات منتهية'],['archived','الأصناف المؤرشفة']].map(([v,l])=>`<option value="${v}" ${st.sf===v?'selected':''}>${l}</option>`).join('')}
+  ${[['all','كل الأصناف'],['low','النواقص'],['out','نفد من المخزون'],['neg','لازم تنجرد (كمية غلط)'],['nopic','بدون صورة'],['exp','قرب انتهاء الصلاحية'],['expired','فيها دفعات منتهية'],['archived','الأصناف المؤرشفة']].map(([v,l])=>`<option value="${v}" ${st.sf===v?'selected':''}>${l}</option>`).join('')}
   <optgroup label="حسب النوع">${types.map(t=>`<option value="t:${esc(t)}" ${st.sf==='t:'+t?'selected':''}>${esc(t)}</option>`).join('')}</optgroup>
   <optgroup label="حسب التصنيف">${CATS.map((c,i)=>`<option value="c:${i}" ${st.sf==='c:'+i?'selected':''}>${c}</option>`).join('')}</optgroup>
   <optgroup label="حسب المورد">${all('supplier').map(s=>`<option value="s:${s.id}" ${st.sf==='s:'+s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</optgroup></select></div>
  <div class="card"><div class="scroll"><table class="stack"><thead><tr><th>الصنف</th><th>الكمية</th><th>أسعار البيع</th><th>أقرب صلاحية</th></tr></thead><tbody>
- ${rows.slice(0,300).map(p=>{const s=stockOf(p.id),e=nearExp(p.id),d=e?daysTo(e):null;return `<tr class="click" data-p="${p.id}"><td><b>${esc(p.name)}</b><small>${esc(p.type)}${p.shelf?' • '+esc(p.shelf):''}${p.rx?' • بوصفة':''}</small></td>
+ ${rows.slice(0,300).map(p=>{const s=stockOf(p.id),e=nearExp(p.id),d=e?daysTo(e):null;return `<tr class="click" data-p="${p.id}"><td><div class="nm"><button class="picbtn" data-pic="${p.id}" title="صورة الصنف" aria-label="صورة ${esc(p.name)}">${pic(p)}</button><div><b>${esc(p.name)}</b><small>${esc(p.type)}${p.shelf?' • '+esc(p.shelf):''}${p.rx?' • بوصفة':''}</small></div></div></td>
   <td><span class="tag ${s<=0?'t-bad':s<=p.min?'t-warn':'t-ok'}">${needCount(p)?'لازم جرد • ':''}${breakdown(p,s)}</span></td>
   <td><div class="prices">${sellUnits(p).map(u=>`<span>${esc(u.n)} ${money(u.price)}</span>`).join('')}</div></td>
   <td>${e?`<span class="tag ${d<=30?'t-bad':d<=90?'t-warn':'t-ok'}">${fmtDate(e)}</span>`:'—'}</td></tr>`}).join('')}
@@ -40,18 +41,19 @@ VIEW.stock={html(){
    if(!can('stock'))return {ok:false,text:`الباركود ${code} مش مسجّل لأي صنف`};
    next=()=>productDlg(null,{barcode:code});return {ok:true,text:'صنف جديد بهالباركود'}}})};m.querySelector('#sf').onchange=e=>{st.sf=e.target.value;render()};
   m.querySelector('#showNeg')?.addEventListener('click',()=>{st.sf='neg';st.sq='';render()});
-  m.querySelector('#addP').onclick=()=>productDlg(null);m.querySelectorAll('[data-p]').forEach(r=>r.onclick=()=>productView(r.dataset.p));
+  m.querySelector('#addP').onclick=()=>productDlg(null);m.querySelectorAll('[data-p]').forEach(r=>r.onclick=e=>{const x=e.target.closest('[data-pic]');x?imgDlg(get(x.dataset.pic)):productView(r.dataset.p)});
   m.querySelector('#expCsv').onclick=()=>download('مخزون-'+isoDay(Date.now())+'.csv',csv([['الصنف','النوع','التصنيف','الباركود','الكمية بأصغر وحدة','الكمية','سعر البيع','سعر الشراء','أقرب صلاحية','المورد'],...stockRows().map(p=>[p.name,p.type,CATS[p.cat],p.barcode,stockOf(p.id),breakdown(p,stockOf(p.id)),p.units[0].price,can('cost')?p.cost:'',nearExp(p.id)?isoDay(nearExp(p.id)):'',get(p.sup)?.name||''])]))}
 };
 const WHY={open:'رصيد أول المدة',purchase:'شراء',bonus:'بونص من المورد',sale:'بيع',return:'مرتجع زبون',adjust:'جرد وتعديل',expire:'إتلاف منتهي','sup-return':'مرتجع للمورد'};
 function productView(id){
  const p=get(id);const bs=batchesOf(id);const mvs=all('mv').filter(m=>m.pid===id).sort((a,b)=>b.t-a.t).slice(0,25);const cst=can('cost');
- const b=openDlg(p.name,`<div class="uhint">${esc(p.type)} • ${CATS[p.cat]} • باركود ${esc(p.barcode)}${p.shelf?' • '+esc(p.shelf):''}${p.rx?' • بوصفة طبية':''}${get(p.sup)?' • المورد: '+esc(get(p.sup).name):''}</div>
+ const b=openDlg(p.name,`<div class="uhint nm"><button class="picbtn" id="pvPic" title="صورة الصنف" aria-label="صورة الصنف">${pic(p,'lg')}</button><div>${esc(p.type)} • ${CATS[p.cat]} • باركود ${esc(p.barcode)}${p.shelf?' • '+esc(p.shelf):''}${p.rx?' • بوصفة طبية':''}${get(p.sup)?' • المورد: '+esc(get(p.sup).name):''}</div></div>
  <div class="grid mini4" style="margin:0"><div class="card"><span>بالمخزون</span><b>${breakdown(p,stockOf(id))}</b></div><div class="card"><span>حد الطلب</span><b>${breakdown(p,p.min)}</b></div></div>
  <h2>الوحدات والأسعار</h2><div class="prices big">${p.units.map(u=>`<span>${esc(u.n)}${u.q>1?' ('+num(u.q)+')':''}: ${u.sell?money(u.price):'ما بنبيعها'}</span>`).join('')}${cst?`<span>سعر الشراء: ${money(p.cost)} لل${esc(p.units[0].n)}</span><span>الربح ${num(Math.round((p.units[0].price-p.cost)/(p.units[0].price||1)*100))}٪</span>`:''}</div>
  <h2>الدفعات</h2><table><thead><tr><th>رقم الدفعة</th><th>الانتهاء</th><th>الكمية</th><th></th></tr></thead><tbody>${bs.map(x=>{const q=batchQty(x.id);const d=daysTo(x.exp);return `<tr><td>${esc(x.no)}</td><td><span class="tag ${d<=0?'t-bad':d<=90?'t-warn':'t-ok'}">${fmtDate(x.exp)}</span></td><td>${breakdown(p,q)}</td><td>${can('stock')?`<button class="btn sm" data-adj="${x.id}">جرد</button>${q>0&&d<=0?` <button class="btn sm danger" data-kill="${x.id}">إتلاف</button>`:''}`:''}</td></tr>`}).join('')||'<tr><td colspan="4">ما في دفعات</td></tr>'}</tbody></table>
  <h2>آخر الحركات</h2><div class="list">${mvs.map(m=>`<div class="li"><span class="n">${WHY[m.why]||m.why}${m.ref&&m.why==='adjust'?' • '+esc(m.ref):''}<small>${fmtDT(m.t)}${m.user&&get(m.user)?' • '+esc(get(m.user).name):''}</small></span><b class="num ${m.qty<0?'red':'green'}">${m.qty>0?'+':'−'}${breakdown(p,Math.abs(m.qty))}</b></div>`).join('')||'<div class="empty">ما في حركات</div>'}</div>
  ${can('stock')?`<div class="row3"><button class="btn navy" id="edit">تعديل الصنف</button><button class="btn" id="addB">+ دفعة جديدة</button><button class="btn" id="arch">${p.active===false?'رجّعه من الأرشيف':'أرشفة'}</button></div>`:''}`,{wide:true});
+ b.querySelector('#pvPic').onclick=()=>{if(can('stock'))imgDlg(p)};
  b.querySelector('#edit')?.addEventListener('click',()=>productDlg(p));
  b.querySelector('#arch')?.addEventListener('click',async()=>{if(p.active!==false&&!(await confirmDlg((stockOf(p.id)>0?`لسا في منه بالمخزون ${breakdown(p,stockOf(p.id))}. `:'')+'الصنف بيختفي من الكاشير والقوائم، وبتقدر ترجعه من فلتر الأصناف المؤرشفة. أكمل؟','أرشفة')))return;p.active=p.active===false;put(p);closeDlg();render()});
  b.querySelector('#addB')?.addEventListener('click',()=>batchDlg(p));
@@ -86,6 +88,7 @@ function productDlg(p,preset={}){
  PF.type=p.type;if(p.units){const u=p.units;PF.units=u.map((x,i)=>({n:x.n,c:i?u[i-1].q/x.q:1,price:x.price,sell:x.sell}))}else pfReset();
  const b=openDlg(isNew?'صنف جديد':'تعديل: '+p.name,`<form id="pf" class="form">
   <label class="f">اسم الصنف<input name="name" required value="${esc(p.name)}" autofocus></label>
+  <div class="picctl" id="pfPic"></div>
   <div class="row2"><label class="f">نوع الصنف<select id="ptype">${TYPES.map(t=>`<option ${t.n===PF.type?'selected':''}>${esc(t.n)}</option>`).join('')}</select></label>
    <label class="f">التصنيف<select name="cat">${CATS.map((c,i)=>`<option value="${i}" ${p.cat===i?'selected':''}>${c}</option>`).join('')}</select></label></div>
   <div class="row2"><label class="f">الباركود<span class="inl"><input name="barcode" inputmode="numeric" value="${esc(p.barcode)}" placeholder="امسحه بالقارئ أو اتركه فاضي">${camBtn('pbCam')}<button type="button" class="btn sm" id="genB">توليد</button></span></label>
@@ -101,11 +104,12 @@ function productDlg(p,preset={}){
    <label class="f">جملة قصيرة عنه للموقع (اختياري)<input name="webNote" maxlength="90" value="${esc(p.webNote||'')}" placeholder="مثلاً: مسكّن للألم وخافض للحرارة"></label>
   </details>
   <button class="btn main">حفظ الصنف</button></form>`,{wide:true});
+ let newPic=null;const drawPic=picCtl(b.querySelector('#pfPic'),{url:isNew?'':picUrl(p.id),type:()=>PF.type,onSet:s=>{newPic=s}});
  const ub=b.querySelector('#ubox');const cost=()=>+b.querySelector('[name=cost]').value||0;
  const redraw=()=>{const f=document.activeElement;const key=f?.dataset?.u!=null?[f.dataset.u,f.dataset.k]:null;let cp=null;try{cp=f.selectionStart}catch(e){}
   ub.innerHTML=pfUnitsHtml(cost());b.querySelector('#bigN').textContent=PF.units[0].n;b.querySelectorAll('.bigN2').forEach(x=>x.textContent=PF.units[0].n);
   if(key){const el=ub.querySelector(`[data-u="${key[0]}"][data-k="${key[1]}"]`);el?.focus();try{if(cp!=null)el.setSelectionRange(cp,cp)}catch(e){}}};
- b.querySelector('#ptype').onchange=e=>{PF.type=e.target.value;pfReset();redraw()};
+ b.querySelector('#ptype').onchange=e=>{PF.type=e.target.value;pfReset();redraw();drawPic()};
  ub.oninput=e=>{const d=e.target.dataset;if(d.u==null)return;const u=PF.units[+d.u];if(d.k==='sell')u.sell=e.target.checked;else u[d.k]=e.target.value;
   if(d.k!=='price'&&d.k!=='sell')redraw();else ub.querySelectorAll('[data-k=price]').forEach((el,i)=>el.placeholder=pfSuggest(i,cost()))};
  ub.onclick=e=>{if(e.target.id==='uAdd'){PF.units.push({n:'حبة',c:10,price:'',sell:true});redraw()}else if(e.target.id==='uDel'){PF.units.pop();redraw()}};
@@ -128,7 +132,7 @@ function productDlg(p,preset={}){
   const q=pfQs(),c=+f.get('cost')||0;
   const rec={...(isNew?{kind:'product',active:true}:p),name:nm,type:PF.type,cat:+f.get('cat'),sup:f.get('sup')||'',barcode:bc||ean13('2'+String(Date.now()).slice(-11)),shelf:f.get('shelf'),rx:!!f.get('rx'),web:!!f.get('web'),webNote:(f.get('webNote')||'').trim(),cost:c,
    units:PF.units.map((u,i)=>({n:(u.n||'قطعة').trim(),q:q[i],sell:u.sell,price:+u.price||+pfSuggest(i,c)||0})),min:Math.round((+f.get('min')||0)*q[0])};
-  put(rec);
+  put(rec);if(newPic!==null)savePic(rec.id,newPic);
   if(isNew&&+f.get('qty'))addBatch(rec.id,{exp:f.get('exp')?parseDay(f.get('exp')):null,qty:+f.get('qty')*q[0],cost:c,why:'open'});
   closeDlg();render();toast('انحفظ الصنف');
  };

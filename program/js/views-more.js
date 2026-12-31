@@ -186,7 +186,7 @@ VIEW.settings={html(){
      delete DB.meta.cursor;
      if(sample){// بنمسح التجريبي وبنجيب الحقيقي، وإذا قاعدة البيانات فاضية بنضل على المستخدمين واسم الصيدلية
       const keepU=all('user'),keepS={...settings(),sample:false};const me=CUR.user?.id;wipe();
-      await syncNow();if(SYNC.state==='error')throw new Error(SYNC.err);
+      const cu=CUR.user;CUR.user=null;await syncNow();CUR.user=cu;if(SYNC.state==='error')throw new Error(SYNC.err);
       if(!all('user').length)keepU.forEach(u=>put({...u},true));
       if(!get('settings'))put(keepS,true);
       CUR.user=get(me)||all('user').find(u=>u.role==='admin')||all('user')[0]||null;rememberUser(CUR.user);renderNav();

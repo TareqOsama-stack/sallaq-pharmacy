@@ -62,7 +62,7 @@ const ROLES={admin:'مدير',pharmacist:'صيدلي',cashier:'كاشير'};
 const CAN={
  admin:['home','pos','returns','stock','purchases','sup','cust','expenses','close','reports','settings','cost'],
  pharmacist:['home','pos','returns','stock','purchases','sup','cust','expenses','close','reports','cost'],
- cashier:['pos','returns','cust','close']
+ cashier:['pos']
 };
 
 // ---------- قاعدة البيانات المحلية ----------
@@ -145,19 +145,24 @@ function addBatch(pid,{no,exp,qty,cost,why='open',ref=null,t=Date.now()}){
  if(qty)put({kind:'mv',pid,bid:b.id,qty:+qty,why,ref,t,user:CUR.user?.id||null},true);
  scheduleSave();return b;
 }
-// سحب كمية من الدفعات: الأقرب انتهاءً أول
+// الأصناف اللي كميتها بالمخزون أقل من المطلوب بهالفاتورة (بتجمع كل السطور لنفس الصنف)
+function shortages(lines){const need={};for(const l of lines)need[l.pid]=(need[l.pid]||0)+l.uq*l.qty;
+ return Object.entries(need).map(([pid,n])=>({p:get(pid),pid,need:n,have:Math.max(0,stockOf(pid))})).filter(x=>x.need>x.have)}
+// سحب كمية من الدفعات: الأقرب انتهاءً أول. ما بينسحب أكثر من الموجود أبداً، فالمخزون ما بيصير سالب
 function takeStock(pid,base,why,ref,t=Date.now()){
+ if(base>stockOf(pid))throw new Error('الكمية بالمخزون ما بتكفي');
  const used=[];let need=base;
  for(const b of liveBatches(pid)){if(!need)break;const k=Math.min(batchQty(b.id),need);if(k>0){put({kind:'mv',pid,bid:b.id,qty:-k,why,ref,t,user:CUR.user?.id||null},true);used.push([b.id,k]);need-=k}}
- if(need>0){// ما في كفاية: بنسجلها على آخر دفعة عشان ما تضيع
-  const b=batchesOf(pid).slice(-1)[0]||addBatch(pid,{qty:0});put({kind:'mv',pid,bid:b.id,qty:-need,why,ref,t,user:CUR.user?.id||null},true);used.push([b.id,need])}
  return used;
 }
+// أصناف فيها دفعة بالسالب (من بيع قديم، أو جهازين باعوا آخر حبة وهم بدون نت): لازم تنجرد
+const needCount=p=>stockOf(p.id)<0||all('batch').some(b=>b.pid===p.id&&batchQty(b.id)<0);
 function adjustStock(pid,bid,delta,note){put({kind:'mv',pid,bid,qty:+delta,why:'adjust',ref:note||null,t:Date.now(),user:CUR.user?.id||null})}
 
 // ---------- البيع ----------
 function nextNo(kind){const k='next_'+kind;const used=all(kind).reduce((m,r)=>Math.max(m,+r.no||0),0);return Math.max(used+1,DB.meta[k]||1)}
 function makeSale({lines,disc=0,pay='cash',app='',ref='',customer=null,paid=null,note=''}){
+ if(shortages(lines).length)throw new Error('الكمية بالمخزون ما بتكفي');// قبل ما نكتب أي إشي
  const t=Date.now();const sub=lines.reduce((a,l)=>a+l.price*l.qty,0);const d=Math.min(+disc||0,sub);const total=r2(sub-d);
  const sale={kind:'sale',no:nextNo('sale'),t,sub:r2(sub),disc:r2(d),total,pay,app:pay==='bank'?app:'',ref,customer,paid:paid==null?total:r2(paid),note,user:CUR.user?.id||null,dev:DEVICE,lines:[]};
  sale.id=uid();

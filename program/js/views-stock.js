@@ -8,6 +8,7 @@ function stockRows(){
  const f=st.sf;
  if(f==='low')rows=rows.filter(p=>stockOf(p.id)<=p.min);
  else if(f==='out')rows=rows.filter(p=>stockOf(p.id)<=0);
+ else if(f==='neg')rows=rows.filter(needCount);
  else if(f==='exp')rows=rows.filter(p=>{const e=nearExp(p.id);return e&&daysTo(e)<=(S.expDays||90)});
  else if(f==='expired')rows=rows.filter(p=>liveBatches(p.id).some(b=>daysTo(b.exp)<=0));
  else if(f.startsWith('t:'))rows=rows.filter(p=>p.type===f.slice(2));
@@ -18,35 +19,36 @@ function stockRows(){
 VIEW.stock={html(){
  const ps=products();const rows=stockRows();const cst=can('cost');
  const val=ps.reduce((a,p)=>a+Math.max(0,stockOf(p.id))*cpb(p),0),sv=ps.reduce((a,p)=>a+Math.max(0,stockOf(p.id))/p.units[0].q*p.units[0].price,0);
- const {low,exp}=alerts();const types=[...new Set(ps.map(p=>p.type))];
+ const {low,exp}=alerts(),neg=ps.filter(needCount);const types=[...new Set(ps.map(p=>p.type))];
  return `<header class="top"><div><h1>الأصناف والمخزون</h1><div class="sub">المخزون محسوب بأصغر وحدة، والبيع بيسحب من الدفعة الأقرب انتهاءً أول</div></div><div class="acts"><button class="btn" id="expCsv">تصدير</button><button class="btn navy" id="addP">+ صنف جديد</button></div></header>
  <div class="grid mini4"><div class="card"><span>عدد الأصناف</span><b>${num(ps.length)}</b></div>${cst?`<div class="card"><span>قيمة المخزون بسعر الشراء</span><b>${money(val)}</b></div>`:''}<div class="card"><span>قيمته بسعر البيع</span><b>${money(sv)}</b></div><div class="card"><span>نواقص • قرب الانتهاء</span><b><span class="red">${num(low.length)}</span> • <span class="orange">${num(exp.length)}</span></b></div></div>
+ ${neg.length?`<div class="card warn-card"><b>${num(neg.length)} ${neg.length>2&&neg.length<11?'أصناف كميتها':'صنف كميته'} بالسالب من بيع سابق.</b> عدّها على الرف وصلّحها من زر «جرد».${st.sf==='neg'?'':'<button class="btn sm" id="showNeg">شوفها</button>'}</div>`:''}
  <div class="toolbar"><input id="sq" placeholder="ابحث بالاسم أو الباركود أو النوع أو الرف…" value="${esc(st.sq)}">${camBtn('sqCam')}<select id="sf">
-  ${[['all','كل الأصناف'],['low','النواقص'],['out','نفد من المخزون'],['exp','قرب انتهاء الصلاحية'],['expired','فيها دفعات منتهية'],['archived','الأصناف المؤرشفة']].map(([v,l])=>`<option value="${v}" ${st.sf===v?'selected':''}>${l}</option>`).join('')}
+  ${[['all','كل الأصناف'],['low','النواقص'],['out','نفد من المخزون'],['neg','لازم تنجرد (كمية غلط)'],['exp','قرب انتهاء الصلاحية'],['expired','فيها دفعات منتهية'],['archived','الأصناف المؤرشفة']].map(([v,l])=>`<option value="${v}" ${st.sf===v?'selected':''}>${l}</option>`).join('')}
   <optgroup label="حسب النوع">${types.map(t=>`<option value="t:${esc(t)}" ${st.sf==='t:'+t?'selected':''}>${esc(t)}</option>`).join('')}</optgroup>
   <optgroup label="حسب التصنيف">${CATS.map((c,i)=>`<option value="c:${i}" ${st.sf==='c:'+i?'selected':''}>${c}</option>`).join('')}</optgroup>
   <optgroup label="حسب المورد">${all('supplier').map(s=>`<option value="s:${s.id}" ${st.sf==='s:'+s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</optgroup></select></div>
- <div class="card"><div class="scroll"><table class="stack"><thead><tr><th>الصنف</th><th>الكمية</th><th>أسعار البيع</th>${cst?'<th>الشراء</th><th>الربح</th>':''}<th>أقرب صلاحية</th><th>المورد</th></tr></thead><tbody>
- ${rows.slice(0,300).map(p=>{const s=stockOf(p.id),e=nearExp(p.id),d=e?daysTo(e):null,b=p.units[0];return `<tr class="click" data-p="${p.id}"><td><b>${esc(p.name)}</b><small>${esc(p.type)}${p.shelf?' • '+esc(p.shelf):''}${p.rx?' • بوصفة':''}</small></td>
-  <td><span class="tag ${s<=0?'t-bad':s<=p.min?'t-warn':'t-ok'}">${breakdown(p,s)}</span></td>
+ <div class="card"><div class="scroll"><table class="stack"><thead><tr><th>الصنف</th><th>الكمية</th><th>أسعار البيع</th><th>أقرب صلاحية</th></tr></thead><tbody>
+ ${rows.slice(0,300).map(p=>{const s=stockOf(p.id),e=nearExp(p.id),d=e?daysTo(e):null;return `<tr class="click" data-p="${p.id}"><td><b>${esc(p.name)}</b><small>${esc(p.type)}${p.shelf?' • '+esc(p.shelf):''}${p.rx?' • بوصفة':''}</small></td>
+  <td><span class="tag ${s<=0?'t-bad':s<=p.min?'t-warn':'t-ok'}">${needCount(p)?'لازم جرد • ':''}${breakdown(p,s)}</span></td>
   <td><div class="prices">${sellUnits(p).map(u=>`<span>${esc(u.n)} ${money(u.price)}</span>`).join('')}</div></td>
-  ${cst?`<td class="num">${money(p.cost)}<small>لل${esc(b.n)}</small></td><td class="num">${num(Math.round((b.price-p.cost)/(b.price||1)*100))}٪</td>`:''}
-  <td>${e?`<span class="tag ${d<=30?'t-bad':d<=90?'t-warn':'t-ok'}">${fmtDate(e)}</span>`:'—'}</td><td>${esc(get(p.sup)?.name||'—')}</td></tr>`}).join('')}
+  <td>${e?`<span class="tag ${d<=30?'t-bad':d<=90?'t-warn':'t-ok'}">${fmtDate(e)}</span>`:'—'}</td></tr>`}).join('')}
  </tbody></table></div>${rows.length?(rows.length>300?`<div class="note">ظاهر أول ٣٠٠ صنف من ${num(rows.length)}، استخدم البحث</div>`:''):'<div class="empty">ما في أصناف بهالبحث</div>'}</div>`},
  after(m){m.querySelector('#sq').oninput=e=>{st.sq=e.target.value;render()};
   m.querySelector('#sqCam').onclick=()=>{let next=null;scanDlg({title:'دوّر على صنف بالباركود',onClose:()=>{if(next)setTimeout(next,0)},onCode:code=>{const p=findByCode(code);
    if(p){next=()=>productView(p.id);return {ok:true,text:p.name}}
    if(!can('stock'))return {ok:false,text:`الباركود ${code} مش مسجّل لأي صنف`};
    next=()=>productDlg(null,{barcode:code});return {ok:true,text:'صنف جديد بهالباركود'}}})};m.querySelector('#sf').onchange=e=>{st.sf=e.target.value;render()};
+  m.querySelector('#showNeg')?.addEventListener('click',()=>{st.sf='neg';st.sq='';render()});
   m.querySelector('#addP').onclick=()=>productDlg(null);m.querySelectorAll('[data-p]').forEach(r=>r.onclick=()=>productView(r.dataset.p));
   m.querySelector('#expCsv').onclick=()=>download('مخزون-'+isoDay(Date.now())+'.csv',csv([['الصنف','النوع','التصنيف','الباركود','الكمية بأصغر وحدة','الكمية','سعر البيع','سعر الشراء','أقرب صلاحية','المورد'],...stockRows().map(p=>[p.name,p.type,CATS[p.cat],p.barcode,stockOf(p.id),breakdown(p,stockOf(p.id)),p.units[0].price,can('cost')?p.cost:'',nearExp(p.id)?isoDay(nearExp(p.id)):'',get(p.sup)?.name||''])]))}
 };
 const WHY={open:'رصيد أول المدة',purchase:'شراء',bonus:'بونص من المورد',sale:'بيع',return:'مرتجع زبون',adjust:'جرد وتعديل',expire:'إتلاف منتهي','sup-return':'مرتجع للمورد'};
 function productView(id){
  const p=get(id);const bs=batchesOf(id);const mvs=all('mv').filter(m=>m.pid===id).sort((a,b)=>b.t-a.t).slice(0,25);const cst=can('cost');
- const b=openDlg(p.name,`<div class="uhint">${esc(p.type)} • ${CATS[p.cat]} • باركود ${esc(p.barcode)}${p.shelf?' • '+esc(p.shelf):''}${p.rx?' • بوصفة طبية':''}</div>
+ const b=openDlg(p.name,`<div class="uhint">${esc(p.type)} • ${CATS[p.cat]} • باركود ${esc(p.barcode)}${p.shelf?' • '+esc(p.shelf):''}${p.rx?' • بوصفة طبية':''}${get(p.sup)?' • المورد: '+esc(get(p.sup).name):''}</div>
  <div class="grid mini4" style="margin:0"><div class="card"><span>بالمخزون</span><b>${breakdown(p,stockOf(id))}</b></div><div class="card"><span>حد الطلب</span><b>${breakdown(p,p.min)}</b></div></div>
- <h2>الوحدات والأسعار</h2><div class="prices big">${p.units.map(u=>`<span>${esc(u.n)}${u.q>1?' ('+num(u.q)+')':''}: ${u.sell?money(u.price):'ما بنبيعها'}</span>`).join('')}${cst?`<span>سعر الشراء: ${money(p.cost)} لل${esc(p.units[0].n)}</span>`:''}</div>
+ <h2>الوحدات والأسعار</h2><div class="prices big">${p.units.map(u=>`<span>${esc(u.n)}${u.q>1?' ('+num(u.q)+')':''}: ${u.sell?money(u.price):'ما بنبيعها'}</span>`).join('')}${cst?`<span>سعر الشراء: ${money(p.cost)} لل${esc(p.units[0].n)}</span><span>الربح ${num(Math.round((p.units[0].price-p.cost)/(p.units[0].price||1)*100))}٪</span>`:''}</div>
  <h2>الدفعات</h2><table><thead><tr><th>رقم الدفعة</th><th>الانتهاء</th><th>الكمية</th><th></th></tr></thead><tbody>${bs.map(x=>{const q=batchQty(x.id);const d=daysTo(x.exp);return `<tr><td>${esc(x.no)}</td><td><span class="tag ${d<=0?'t-bad':d<=90?'t-warn':'t-ok'}">${fmtDate(x.exp)}</span></td><td>${breakdown(p,q)}</td><td>${can('stock')?`<button class="btn sm" data-adj="${x.id}">جرد</button>${q>0&&d<=0?` <button class="btn sm danger" data-kill="${x.id}">إتلاف</button>`:''}`:''}</td></tr>`}).join('')||'<tr><td colspan="4">ما في دفعات</td></tr>'}</tbody></table>
  <h2>آخر الحركات</h2><div class="list">${mvs.map(m=>`<div class="li"><span class="n">${WHY[m.why]||m.why}${m.ref&&m.why==='adjust'?' • '+esc(m.ref):''}<small>${fmtDT(m.t)}${m.user&&get(m.user)?' • '+esc(get(m.user).name):''}</small></span><b class="num ${m.qty<0?'red':'green'}">${m.qty>0?'+':'−'}${breakdown(p,Math.abs(m.qty))}</b></div>`).join('')||'<div class="empty">ما في حركات</div>'}</div>
  ${can('stock')?`<div class="row3"><button class="btn navy" id="edit">تعديل الصنف</button><button class="btn" id="addB">+ دفعة جديدة</button><button class="btn" id="arch">${p.active===false?'رجّعه من الأرشيف':'أرشفة'}</button></div>`:''}`,{wide:true});
@@ -60,7 +62,7 @@ function unitInputs(p,id){return `<label class="f">الكمية<div class="qrow"
 const readUnits=(b,p,id)=>[...b.querySelectorAll(`[data-${id}]`)].reduce((a,x)=>a+(+x.value||0)*p.units[+x.dataset[id]].q,0);
 function countDlg(p,bid){const cur=batchQty(bid);
  const b=openDlg('جرد: '+p.name,`<div class="uhint">بالبرنامج: ${breakdown(p,cur)}. اكتب الكمية اللي فعلياً على الرف.</div>${unitInputs(p,'cq')}<label class="f">ملاحظة<input id="cn" placeholder="مثلاً: جرد آخر الشهر"></label><button class="btn main" id="cOk">حفظ الجرد</button>`);
- b.querySelector('#cOk').onclick=async()=>{const real=readUnits(b,p,'cq');const d=real-cur;if(d&&!(await confirmDlg(`الكمية بالبرنامج ${breakdown(p,cur)}، وبعد الجرد بتصير ${real?breakdown(p,real):'صفر'}. أكمل؟`,'حفظ الجرد')))return;if(d)adjustStock(p.id,bid,d,b.querySelector('#cn').value||'جرد');toast(d?`اتعدّلت الكمية ${d>0?'+':'−'}${breakdown(p,Math.abs(d))}`:'الكمية مطابقة');productView(p.id);render()};
+ b.querySelector('#cOk').onclick=async()=>{const real=readUnits(b,p,'cq');const now=batchQty(bid),d=real-now;if(d&&!(await confirmDlg(`الكمية بالبرنامج ${breakdown(p,now)}، وبعد الجرد بتصير ${real?breakdown(p,real):'صفر'}. أكمل؟`,'حفظ الجرد')))return;if(d)adjustStock(p.id,bid,d,b.querySelector('#cn').value||'جرد');toast(d?`اتعدّلت الكمية ${d>0?'+':'−'}${breakdown(p,Math.abs(d))}`:'الكمية مطابقة');productView(p.id);render()};
 }
 function batchDlg(p){
  const b=openDlg('دفعة جديدة: '+p.name,`${unitInputs(p,'bq')}<div class="row2"><label class="f">تاريخ الانتهاء<input type="date" id="bx" required></label><label class="f">رقم الدفعة<input id="bn"></label></div><div class="uhint">للشراء من مورد استخدم صفحة المشتريات عشان تنحسب على المورد.</div><button class="btn main" id="bOk">إضافة</button>`);
@@ -187,7 +189,7 @@ function purchaseDlg(sid){
 }
 function suggestDlg(){
  const low=alerts().low;const by={};for(const p of low)(by[p.sup||'']=by[p.sup||'']||[]).push(p);
- const text=sid=>{const s=get(sid);return `طلبية ${settings().name}${s?' من '+s.name:''}:\n`+by[sid].map(p=>`- ${p.name}: ${num(Math.max(1,Math.ceil((p.min*2-stockOf(p.id))/p.units[0].q)))} ${p.units[0].n}`).join('\n')};
+ const text=sid=>{const s=get(sid);return `طلبية ${settings().name}${s?' من '+s.name:''}:\n`+by[sid].map(p=>`- ${p.name}: ${num(Math.max(1,Math.ceil((p.min*2-Math.max(0,stockOf(p.id)))/p.units[0].q)))} ${p.units[0].n}`).join('\n')};
  const b=openDlg('طلبية مقترحة',`<p class="sub" style="margin:0">الأصناف اللي وصلت لحد الطلب، مقسمة على الموردين. الكمية المقترحة بترجع المخزون لضعف حد الطلب.</p>${Object.keys(by).map(sid=>`<div class="card"><div class="hd"><h2>${esc(get(sid)?.name||'بدون مورد')}</h2><button class="btn sm" data-cp="${sid}">نسخ الطلبية</button></div><pre class="pre">${esc(text(sid))}</pre></div>`).join('')||'<div class="empty">ما في نواقص هلأ</div>'}`,{wide:true});
  b.querySelectorAll('[data-cp]').forEach(x=>x.onclick=async()=>{try{await navigator.clipboard.writeText(text(x.dataset.cp));toast('انسخت، الصقها بواتساب المورد')}catch(e){toast('ظلّل النص وانسخه',true)}});
 }
